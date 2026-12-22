@@ -1,6 +1,8 @@
 const env = require('./env');
 
-const dialectOptions = env.db.ssl
+const urlRequiresSsl = env.db.url && /sslmode=require/i.test(env.db.url);
+const useSsl = env.db.ssl || urlRequiresSsl || (env.isServerless && Boolean(env.db.url));
+const dialectOptions = useSsl
   ? { ssl: { require: true, rejectUnauthorized: false } }
   : {};
 

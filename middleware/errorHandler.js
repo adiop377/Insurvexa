@@ -19,6 +19,7 @@ function notFoundHandler(req, res, next) {
 }
 
 function errorHandler(err, req, res, _next) {
+  if (res.headersSent) return _next(err);
   let statusCode = err.statusCode || 500;
   let code = err.code || 'INTERNAL_ERROR';
   let message = err.message || 'An unexpected error occurred';

@@ -3,10 +3,6 @@ const path = require('path');
 const winston = require('winston');
 const env = require('./env');
 
-if (!fs.existsSync(env.log.dir)) {
-  fs.mkdirSync(env.log.dir, { recursive: true });
-}
-
 const logFormat = winston.format.combine(
   winston.format.timestamp({ format: 'YYYY-MM-DD HH:mm:ss' }),
   winston.format.errors({ stack: true }),
@@ -23,21 +19,41 @@ const consoleFormat = winston.format.combine(
   })
 );
 
-const transports = [
-  new winston.transports.File({
-    filename: path.join(env.log.dir, 'error.log'),
-    level: 'error',
-    maxsize: 5 * 1024 * 1024,
-    maxFiles: 5,
-  }),
-  new winston.transports.File({
-    filename: path.join(env.log.dir, 'combined.log'),
-    maxsize: 10 * 1024 * 1024,
-    maxFiles: 7,
-  }),
-];
+const transports = [];
+const exceptionHandlers = [];
+const rejectionHandlers = [];
 
-if (!env.isTest) {
+// On Vercel/Lambda serverless, filesystem is read-only — log to stdout/stderr only.
+if (!env.isServerless) {
+  try {
+    if (!fs.existsSync(env.log.dir)) {
+      fs.mkdirSync(env.log.dir, { recursive: true });
+    }
+    transports.push(
+      new winston.transports.File({
+        filename: path.join(env.log.dir, 'error.log'),
+        level: 'error',
+        maxsize: 5 * 1024 * 1024,
+        maxFiles: 5,
+      }),
+      new winston.transports.File({
+        filename: path.join(env.log.dir, 'combined.log'),
+        maxsize: 10 * 1024 * 1024,
+        maxFiles: 7,
+      })
+    );
+    exceptionHandlers.push(
+      new winston.transports.File({ filename: path.join(env.log.dir, 'exceptions.log') })
+    );
+    rejectionHandlers.push(
+      new winston.transports.File({ filename: path.join(env.log.dir, 'rejections.log') })
+    );
+  } catch (_) {
+    // Fallback to console-only logging if directory is not writable
+  }
+}
+
+if (!env.isTest || transports.length === 0) {
   transports.push(
     new winston.transports.Console({
       format: env.isProd ? logFormat : consoleFormat,
@@ -47,15 +63,11 @@ if (!env.isTest) {
 
 const logger = winston.createLogger({
   level: env.log.level,
-  defaultMeta: { service: 'aradhya-crm' },
+  defaultMeta: { service: 'insurvexa' },
   format: logFormat,
   transports,
-  exceptionHandlers: [
-    new winston.transports.File({ filename: path.join(env.log.dir, 'exceptions.log') }),
-  ],
-  rejectionHandlers: [
-    new winston.transports.File({ filename: path.join(env.log.dir, 'rejections.log') }),
-  ],
+  ...(exceptionHandlers.length ? { exceptionHandlers } : {}),
+  ...(rejectionHandlers.length ? { rejectionHandlers } : {}),
 });
 
 module.exports = logger;

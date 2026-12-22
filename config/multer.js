@@ -8,14 +8,18 @@ const AppError = require('../utils/AppError');
 const SUBDIRS = ['logos', 'avatars', 'imports', 'recordings', 'attachments'];
 
 function ensureUploadDirs() {
-  if (!fs.existsSync(env.upload.dir)) {
-    fs.mkdirSync(env.upload.dir, { recursive: true });
-  }
-  for (const sub of SUBDIRS) {
-    const dir = path.join(env.upload.dir, sub);
-    if (!fs.existsSync(dir)) {
-      fs.mkdirSync(dir, { recursive: true });
+  try {
+    if (!fs.existsSync(env.upload.dir)) {
+      fs.mkdirSync(env.upload.dir, { recursive: true });
     }
+    for (const sub of SUBDIRS) {
+      const dir = path.join(env.upload.dir, sub);
+      if (!fs.existsSync(dir)) {
+        fs.mkdirSync(dir, { recursive: true });
+      }
+    }
+  } catch (_) {
+    // Serverless environments may have restricted filesystem permissions
   }
 }
 
@@ -68,7 +72,10 @@ const uploadImage = (subdir = 'avatars') =>
 const uploadImportFile = () =>
   createUploader({ subdir: 'imports', allowedMimes: IMPORT_MIMES, allowedExts: IMPORT_EXTS, maxSizeMb: 10 });
 
-const PRIVATE_DOCS_DIR = path.resolve(process.cwd(), 'private_docs');
+const os = require('os');
+const PRIVATE_DOCS_DIR = env.isServerless
+  ? path.join(os.tmpdir(), 'insurvexa-private-docs')
+  : path.resolve(process.cwd(), 'private_docs');
 
 const DOC_MIMES = new Set([
   'application/pdf',
@@ -82,8 +89,12 @@ const DOC_MIMES = new Set([
 const DOC_EXTS = new Set(['.pdf', '.png', '.jpg', '.jpeg', '.webp', '.doc', '.docx']);
 
 function ensurePrivateDocsDir() {
-  if (!fs.existsSync(PRIVATE_DOCS_DIR)) {
-    fs.mkdirSync(PRIVATE_DOCS_DIR, { recursive: true });
+  try {
+    if (!fs.existsSync(PRIVATE_DOCS_DIR)) {
+      fs.mkdirSync(PRIVATE_DOCS_DIR, { recursive: true });
+    }
+  } catch (_) {
+    // Ignore on read-only serverless FS
   }
 }
 

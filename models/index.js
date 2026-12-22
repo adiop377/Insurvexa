@@ -1,11 +1,12 @@
 const fs = require('fs');
 const path = require('path');
 const { Sequelize, DataTypes } = require('sequelize');
+const pg = require('pg'); // Explicit require so Vercel/NFT bundles pg cleanly
 const env = require('../config/env');
 const dbConfigAll = require('../config/database');
 
 const currentEnv = env.env || 'development';
-const dbConfig = dbConfigAll[currentEnv] || dbConfigAll.development;
+const dbConfig = { ...(dbConfigAll[currentEnv] || dbConfigAll.development), dialectModule: pg };
 
 const sequelize = dbConfig.url
   ? new Sequelize(dbConfig.url, dbConfig)

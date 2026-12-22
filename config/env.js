@@ -5,6 +5,8 @@ dotenv.config({ path: path.resolve(process.cwd(), '.env') });
 
 const env = process.env.NODE_ENV || 'development';
 const isProd = env === 'production';
+const isServerless = Boolean(process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME);
+const os = require('os');
 
 function toBool(value, fallback = false) {
   if (value === undefined || value === null || value === '') return fallback;
@@ -20,6 +22,7 @@ const config = {
   env,
   isProd,
   isTest: env === 'test',
+  isServerless,
   port: toInt(process.env.PORT, 3000),
   appName: process.env.APP_NAME || 'INSURVEXA',
   appUrl: process.env.APP_URL || 'http://localhost:3000',
@@ -83,13 +86,17 @@ const config = {
   },
 
   upload: {
-    dir: path.resolve(process.cwd(), process.env.UPLOAD_DIR || './uploads'),
+    dir: isServerless
+      ? path.join(os.tmpdir(), 'insurvexa-uploads')
+      : path.resolve(process.cwd(), process.env.UPLOAD_DIR || './uploads'),
     maxSizeMb: toInt(process.env.MAX_UPLOAD_SIZE_MB, 5),
   },
 
   log: {
     level: process.env.LOG_LEVEL || (isProd ? 'info' : 'debug'),
-    dir: path.resolve(process.cwd(), process.env.LOG_DIR || './logs'),
+    dir: isServerless
+      ? path.join(os.tmpdir(), 'insurvexa-logs')
+      : path.resolve(process.cwd(), process.env.LOG_DIR || './logs'),
   },
 };
 

@@ -8,7 +8,8 @@ let pgPool = null;
 
 function createSessionPool() {
   if (pgPool) return pgPool;
-  const ssl = env.db.ssl ? { rejectUnauthorized: false } : false;
+  const urlRequiresSsl = env.db.url && /sslmode=require/i.test(env.db.url);
+  const ssl = (env.db.ssl || urlRequiresSsl || (env.isServerless && Boolean(env.db.url))) ? { rejectUnauthorized: false } : false;
   pgPool = env.db.url
     ? new Pool({ connectionString: env.db.url, ssl, max: 10 })
     : new Pool({
@@ -47,7 +48,7 @@ function buildSessionMiddleware({ useMemoryStore = false } = {}) {
       pool: createSessionPool(),
       tableName: 'sessions',
       createTableIfMissing: false,
-      pruneSessionInterval: 60 * 15,
+      pruneSessionInterval: env.isServerless ? false : 60 * 15,
     });
   }
 
