@@ -7,6 +7,7 @@
     { "source": "/icons/(.*)", "destination": "/public/icons/$1" },
     { "source": "/manifest.json", "destination": "/public/manifest.json" },
     { "source": "/sw.js", "destination": "/public/sw.js" },
+    { "source": "/", "destination": "/api/index.js" },
     { "source": "/(.*)", "destination": "/api/index.js" }
   ],
   "functions": {
