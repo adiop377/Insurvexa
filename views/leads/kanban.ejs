@@ -1,0 +1,98 @@
+<div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+  <div class="text-xs text-slate-500">Drag cards on desktop or use <strong>Move to</strong> dropdown on touch devices to update status.</div>
+  <a href="/leads" class="btn-secondary btn-sm"><i data-lucide="list" class="w-4 h-4"></i> Table View</a>
+</div>
+
+<div class="kanban-board">
+  <% statuses.forEach((s) => {
+    const colLeads = grouped[s.id] || [];
+  %>
+    <div class="kanban-col w-[82vw] max-w-[300px] sm:w-72 shrink-0 card bg-slate-100/70 dark:bg-slate-900/60" data-status-id="<%= s.id %>"
+         ondragover="event.preventDefault(); this.classList.add('drag-over')"
+         ondragleave="this.classList.remove('drag-over')"
+         ondrop="handleDrop(event, '<%= s.id %>')">
+      <div class="px-3.5 py-3 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+        <span class="flex items-center gap-2 text-xs font-semibold">
+          <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background-color:<%= s.color %>"></span>
+          <%= s.name %>
+        </span>
+        <span class="badge badge-slate" id="count-<%= s.id %>"><%= colLeads.length %></span>
+      </div>
+      <div class="p-2.5 space-y-2.5 min-h-[160px]" id="col-<%= s.id %>">
+        <% colLeads.forEach((l) => { %>
+          <div draggable="true" ondragstart="handleDragStart(event, '<%= l.id %>', '<%= s.id %>')"
+               id="card-<%= l.id %>"
+               data-current-status="<%= s.id %>"
+               class="card p-3 cursor-grab active:cursor-grabbing hover:border-brand-400 transition-colors">
+            <a href="/leads/<%= l.id %>" class="font-semibold text-sm sm:text-xs text-slate-900 dark:text-white hover:text-brand-600 block py-0.5"><%= l.full_name %></a>
+            <div class="text-xs sm:text-[11px] text-slate-500 mt-0.5 flex items-center justify-between gap-2">
+              <a href="tel:<%= l.phone %>" class="text-sky-600 hover:underline"><%= l.phone %></a>
+              <span class="badge <%= l.priority === 'urgent' ? 'badge-rose' : l.priority === 'high' ? 'badge-amber' : 'badge-slate' %> text-[10px] capitalize"><%= l.priority %></span>
+            </div>
+            <div class="text-[11px] text-slate-400 mt-1 truncate"><%= l.assignee ? l.assignee.full_name : 'Unassigned' %></div>
+            <!-- Touch-friendly status selector (no drag-only dependency!) -->
+            <div class="mt-2.5 pt-2 border-t border-slate-100 dark:border-slate-800">
+              <label class="sr-only" for="move-<%= l.id %>">Move <%= l.full_name %> to status</label>
+              <select id="move-<%= l.id %>" class="form-select text-xs py-1.5 sm:py-1" onchange="moveLeadToStatus('<%= l.id %>', this.value, this)">
+                <% statuses.forEach((opt) => { %>
+                  <option value="<%= opt.id %>" <%= opt.id === s.id ? 'selected' : '' %>>Move: <%= opt.name %></option>
+                <% }) %>
+              </select>
+            </div>
+          </div>
+        <% }) %>
+      </div>
+    </div>
+  <% }) %>
+</div>
+
+<script>
+  let draggedLeadId = null;
+  let sourceStatusId = null;
+
+  function handleDragStart(e, leadId, statusId) {
+    draggedLeadId = leadId;
+    sourceStatusId = statusId;
+    e.dataTransfer.setData('text/plain', leadId);
+  }
+
+  async function moveLeadToStatus(leadId, targetStatusId, selectEl) {
+    const card = document.getElementById('card-' + leadId);
+    const prevStatusId = card ? card.getAttribute('data-current-status') : null;
+    if (!card || !prevStatusId || prevStatusId === targetStatusId) return;
+
+    const targetCol = document.getElementById('col-' + targetStatusId);
+    if (!targetCol) return;
+
+    try {
+      const res = await fetch(`/api/v1/leads/${leadId}/status`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': window.getCsrfToken() },
+        body: JSON.stringify({ status_id: targetStatusId }),
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.message || 'Failed to move lead');
+
+      targetCol.prepend(card);
+      card.setAttribute('data-current-status', targetStatusId);
+      const sel = document.getElementById('move-' + leadId);
+      if (sel) sel.value = targetStatusId;
+
+      const oldBadge = document.getElementById('count-' + prevStatusId);
+      const newBadge = document.getElementById('count-' + targetStatusId);
+      if (oldBadge) oldBadge.textContent = Math.max(0, parseInt(oldBadge.textContent, 10) - 1);
+      if (newBadge) newBadge.textContent = parseInt(newBadge.textContent, 10) + 1;
+      window.showToast(`Moved to ${json.data.status_name}`, 'success');
+    } catch (err) {
+      if (selectEl && prevStatusId) selectEl.value = prevStatusId;
+      window.showToast(err.message, 'error');
+    }
+  }
+
+  async function handleDrop(e, targetStatusId) {
+    e.preventDefault();
+    e.currentTarget.classList.remove('drag-over');
+    if (!draggedLeadId || sourceStatusId === targetStatusId) return;
+    await moveLeadToStatus(draggedLeadId, targetStatusId);
+  }
+</script>

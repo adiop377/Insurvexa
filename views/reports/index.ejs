@@ -1,0 +1,83 @@
+<!-- Filters & Report Selector -->
+<form method="GET" action="/reports" class="card p-3.5 sm:p-4 mb-6 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3 items-end">
+  <div class="sm:col-span-2 md:col-span-1">
+    <label class="form-label">Report Type</label>
+    <select name="type" class="form-select text-xs py-1.5">
+      <% reportTypes.forEach((rt) => { %>
+        <option value="<%= rt.key %>" <%= selectedType === rt.key ? 'selected' : '' %>><%= rt.label %></option>
+      <% }) %>
+    </select>
+  </div>
+  <div><label class="form-label">From</label><input type="date" name="start_date" value="<%= filters.start_date || '' %>" class="form-input text-xs py-1.5" /></div>
+  <div><label class="form-label">To</label><input type="date" name="end_date" value="<%= filters.end_date || '' %>" class="form-input text-xs py-1.5" /></div>
+  <div><label class="form-label">Employee</label><select name="employee_id" class="form-select text-xs py-1.5"><option value="">All</option><% employees.forEach((e) => { %><option value="<%= e.id %>" <%= filters.employee_id === e.id ? 'selected' : '' %>><%= e.full_name %></option><% }) %></select></div>
+  <div><label class="form-label">Team</label><select name="team_id" class="form-select text-xs py-1.5"><option value="">All</option><% teams.forEach((t) => { %><option value="<%= t.id %>" <%= filters.team_id === t.id ? 'selected' : '' %>><%= t.name %></option><% }) %></select></div>
+  <button type="submit" class="btn-primary btn-sm">Generate Report</button>
+</form>
+
+<!-- Report Header & Export -->
+<div class="card mb-6">
+  <div class="card-header flex-wrap">
+    <div>
+      <h2 class="text-sm font-semibold"><%= report.title %></h2>
+      <div class="text-xs text-slate-400"><%= report.rows.length %> record(s) from PostgreSQL</div>
+    </div>
+    <% if (hasPermission('reports.export')) { %>
+      <%
+        const qs = new URLSearchParams({ ...filters, type: selectedType }).toString();
+      %>
+      <div class="flex gap-2">
+        <a href="/reports/export?<%= qs %>&format=csv" class="btn-secondary btn-sm">CSV</a>
+        <a href="/reports/export?<%= qs %>&format=xlsx" class="btn-secondary btn-sm">Excel</a>
+        <a href="/reports/export?<%= qs %>&format=pdf" class="btn-primary btn-sm">PDF</a>
+      </div>
+    <% } %>
+  </div>
+
+  <% if (report.chart && report.chart.labels && report.chart.labels.length) { %>
+    <div class="card-body border-b border-slate-100 dark:border-slate-800 chart-box">
+      <canvas id="reportChart"></canvas>
+    </div>
+  <% } %>
+
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr><% report.columns.forEach((c) => { %><th><%= c.header %></th><% }) %></tr>
+      </thead>
+      <tbody>
+        <% if (!report.rows.length) { %>
+          <tr><td colspan="<%= report.columns.length %>" class="text-center text-slate-400 py-8">No matching records found.</td></tr>
+        <% } %>
+        <% report.rows.forEach((row) => { %>
+          <tr><% report.columns.forEach((c) => { %><td class="text-xs"><%= row[c.key] ?? '-' %></td><% }) %></tr>
+        <% }) %>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<% if (report.chart && report.chart.labels && report.chart.labels.length) { %>
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    if (!window.Chart) return;
+    const cfg = <%- JSON.stringify(report.chart) %>;
+    new Chart(document.getElementById('reportChart'), {
+      type: cfg.type || 'bar',
+      data: {
+        labels: cfg.labels,
+        datasets: [{
+          label: cfg.label || 'Value',
+          data: cfg.data,
+          backgroundColor: ['#4f46e5', '#0ea5e9', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#ec4899', '#64748b'],
+          borderColor: '#4f46e5',
+          borderRadius: 6,
+          fill: cfg.type === 'line',
+          tension: 0.3,
+        }],
+      },
+      options: { responsive: true, maintainAspectRatio: false },
+    });
+  });
+</script>
+<% } %>

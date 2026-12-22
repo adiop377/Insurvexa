@@ -1,0 +1,63 @@
+<div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+  <div class="flex flex-wrap gap-2">
+    <a href="/follow-ups" class="btn-sm <%= filter === 'all' ? 'btn-primary' : 'btn-secondary' %>">All</a>
+    <a href="/follow-ups?filter=today" class="btn-sm <%= filter === 'today' ? 'btn-primary' : 'btn-secondary' %>">Today (<%= counts.todayCount %>)</a>
+    <a href="/follow-ups?filter=upcoming" class="btn-sm <%= filter === 'upcoming' ? 'btn-primary' : 'btn-secondary' %>">Upcoming (<%= counts.upcomingCount %>)</a>
+    <a href="/follow-ups?filter=overdue" class="btn-sm <%= filter === 'overdue' ? 'btn-danger' : 'btn-secondary' %>">Overdue (<%= counts.overdueCount %>)</a>
+    <a href="/follow-ups?filter=completed" class="btn-sm <%= filter === 'completed' ? 'btn-primary' : 'btn-secondary' %>">Completed (<%= counts.completedCount %>)</a>
+  </div>
+  <% if (hasPermission('followups.manage')) { %>
+    <button onclick="openModal('modal-new-fu')" class="btn-primary btn-sm"><i data-lucide="plus" class="w-4 h-4"></i> New Follow-up</button>
+  <% } %>
+</div>
+
+<div class="card">
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead><tr><th>Title</th><th>Contact</th><th>Assigned To</th><th>Scheduled</th><th>Priority</th><th>Status</th><th>Actions</th></tr></thead>
+      <tbody>
+        <% if (!followUps.length) { %><tr><td colspan="7" class="text-center text-slate-400 py-10">No follow-ups match this filter.</td></tr><% } %>
+        <% followUps.forEach((f) => { %>
+          <tr>
+            <td><div class="font-semibold text-sm"><%= f.title %></div><% if (f.notes) { %><div class="text-xs text-slate-400"><%= f.notes %></div><% } %></td>
+            <td class="text-xs">
+              <% if (f.lead) { %><a href="/leads/<%= f.lead.id %>" class="text-brand-600 hover:underline"><%= f.lead.full_name %></a><% } else if (f.customer) { %><a href="/customers/<%= f.customer.id %>" class="text-brand-600 hover:underline"><%= f.customer.full_name %></a><% } else { %>-<% } %>
+            </td>
+            <td class="text-xs"><%= f.assignee ? f.assignee.full_name : '-' %></td>
+            <td class="text-xs whitespace-nowrap"><%= formatDateTime(f.scheduled_at) %></td>
+            <td><span class="badge <%= f.priority === 'urgent' ? 'badge-rose' : f.priority === 'high' ? 'badge-amber' : 'badge-slate' %> capitalize"><%= f.priority %></span></td>
+            <td><span class="badge <%= f.status === 'completed' ? 'badge-emerald' : f.status === 'overdue' ? 'badge-rose' : f.status === 'cancelled' ? 'badge-slate' : 'badge-amber' %> capitalize"><%= f.status %></span></td>
+            <td>
+              <% if (['pending','overdue'].includes(f.status) && hasPermission('followups.manage')) { %>
+                <div class="flex gap-1.5">
+                  <form method="POST" action="/follow-ups/<%= f.id %>/complete"><input type="hidden" name="_csrf" value="<%= csrfToken %>" /><button class="btn-primary btn-sm">Complete</button></form>
+                  <form method="POST" action="/follow-ups/<%= f.id %>/cancel"><input type="hidden" name="_csrf" value="<%= csrfToken %>" /><button class="btn-secondary btn-sm">Cancel</button></form>
+                </div>
+              <% } else { %>-<% } %>
+            </td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- New Follow-up Modal -->
+<div id="modal-new-fu" class="hidden fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
+  <div class="card w-full max-w-lg">
+    <div class="card-header"><h3 class="font-semibold text-sm">Schedule Follow-up</h3><button onclick="closeModal('modal-new-fu')" class="text-slate-400">✕</button></div>
+    <form method="POST" action="/follow-ups" class="card-body space-y-3">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+      <div><label class="form-label">Title *</label><input name="title" required placeholder="e.g. Confirm policy renewal" class="form-input" /></div>
+      <div class="grid grid-cols-2 gap-3">
+        <div><label class="form-label">Lead (optional)</label><select name="lead_id" class="form-select"><option value="">None</option><% leads.forEach((l) => { %><option value="<%= l.id %>"><%= l.full_name %></option><% }) %></select></div>
+        <div><label class="form-label">Customer (optional)</label><select name="customer_id" class="form-select"><option value="">None</option><% customers.forEach((c) => { %><option value="<%= c.id %>"><%= c.full_name %></option><% }) %></select></div>
+        <div><label class="form-label">Scheduled Date/Time *</label><input name="scheduled_at" type="datetime-local" required class="form-input" /></div>
+        <div><label class="form-label">Priority</label><select name="priority" class="form-select"><option value="low">Low</option><option value="medium" selected>Medium</option><option value="high">High</option><option value="urgent">Urgent</option></select></div>
+        <div class="col-span-2"><label class="form-label">Assign To</label><select name="assigned_to" class="form-select"><% employees.forEach((e) => { %><option value="<%= e.id %>" <%= e.id === currentUser.id ? 'selected' : '' %>><%= e.full_name %></option><% }) %></select></div>
+      </div>
+      <div><label class="form-label">Notes</label><textarea name="notes" rows="2" class="form-input"></textarea></div>
+      <div class="flex justify-end gap-2"><button type="button" onclick="closeModal('modal-new-fu')" class="btn-secondary">Cancel</button><button class="btn-primary">Schedule</button></div>
+    </form>
+  </div>
+</div>

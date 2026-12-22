@@ -1,0 +1,301 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    -webkit-font-smoothing: antialiased;
+    text-size-adjust: 100%;
+    max-width: 100%;
+    overflow-x: clip;
+  }
+
+  body {
+    @apply bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 antialiased;
+    max-width: 100%;
+    overflow-x: clip;
+    min-height: 100dvh;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  /* Accessible visible keyboard focus */
+  :focus-visible {
+    outline: 2px solid #4f46e5;
+    outline-offset: 2px;
+  }
+
+  /* Prevent iOS Safari auto-zoom on form focus while keeping crisp desktop sizing */
+  @media (max-width: 767px) {
+    input:not([type="checkbox"]):not([type="radio"]):not([type="color"]),
+    select,
+    textarea {
+      font-size: 16px !important;
+    }
+  }
+
+  /* Respect OS reduced-motion preference */
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+@layer components {
+  .skip-link {
+    @apply sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[100] focus:px-4 focus:py-2 focus:bg-brand-600 focus:text-white focus:rounded-lg focus:text-sm focus:font-semibold;
+  }
+
+  .card {
+    @apply bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-xl shadow-soft min-w-0;
+  }
+
+  .card-header {
+    @apply px-4 sm:px-5 py-3.5 sm:py-4 border-b border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2.5 sm:gap-3;
+  }
+
+  .card-body {
+    @apply p-4 sm:p-5 min-w-0;
+  }
+
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 px-3.5 py-2.5 sm:py-2 text-sm font-medium rounded-lg transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-1 disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap min-h-[40px] sm:min-h-[36px] active:scale-[0.98];
+  }
+
+  .btn-primary {
+    @apply btn bg-brand-600 text-white hover:bg-brand-700 focus-visible:ring-brand-500 dark:focus-visible:ring-offset-slate-900;
+  }
+
+  .btn-secondary {
+    @apply btn bg-white text-slate-700 border border-slate-300 hover:bg-slate-50 focus-visible:ring-slate-300 dark:bg-slate-800 dark:text-slate-200 dark:border-slate-700 dark:hover:bg-slate-700;
+  }
+
+  .btn-danger {
+    @apply btn bg-rose-600 text-white hover:bg-rose-700 focus-visible:ring-rose-500;
+  }
+
+  .btn-ghost {
+    @apply btn text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white;
+  }
+
+  .btn-sm {
+    @apply px-3 py-2 sm:px-2.5 sm:py-1.5 text-xs min-h-[36px] sm:min-h-[32px];
+  }
+
+  .icon-btn {
+    @apply inline-flex items-center justify-center rounded-lg min-w-[44px] min-h-[44px] sm:min-w-[38px] sm:min-h-[38px] text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 dark:text-slate-300 active:scale-95 transition-colors;
+  }
+
+  .form-label {
+    @apply block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5;
+  }
+
+  .form-input {
+    @apply w-full min-w-0 px-3 py-2.5 sm:py-2 text-sm rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500 transition-colors;
+  }
+
+  .form-select {
+    @apply form-input pr-8;
+  }
+
+  .form-error {
+    @apply mt-1 text-xs text-rose-600 dark:text-rose-400;
+  }
+
+  .badge {
+    @apply inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium whitespace-nowrap;
+  }
+
+  .badge-slate {
+    @apply badge bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300;
+  }
+
+  .badge-indigo {
+    @apply badge bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300;
+  }
+
+  .badge-emerald {
+    @apply badge bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300;
+  }
+
+  .badge-amber {
+    @apply badge bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300;
+  }
+
+  .badge-rose {
+    @apply badge bg-rose-50 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300;
+  }
+
+  .badge-sky {
+    @apply badge bg-sky-50 text-sky-700 dark:bg-sky-950/60 dark:text-sky-300;
+  }
+
+  .table-wrap {
+    @apply w-full overflow-x-auto;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-x: contain;
+  }
+
+  .data-table {
+    @apply w-full text-sm text-left border-collapse;
+  }
+
+  .data-table thead th {
+    @apply px-3 py-2.5 sm:px-4 sm:py-3 text-[11px] sm:text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 whitespace-nowrap;
+  }
+
+  .data-table tbody td {
+    @apply px-3 py-3 sm:px-4 sm:py-3.5 text-slate-700 dark:text-slate-200 border-b border-slate-100 dark:border-slate-800/70 align-middle;
+  }
+
+  .data-table tbody tr:hover {
+    @apply bg-slate-50/70 dark:bg-slate-800/30;
+  }
+
+  .nav-link {
+    @apply flex items-center gap-3 px-3 py-2.5 sm:py-2 rounded-lg text-sm font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/70 hover:text-slate-900 dark:hover:text-white transition-colors min-h-[44px] sm:min-h-[38px];
+  }
+
+  .nav-link-active {
+    @apply bg-brand-50 text-brand-700 dark:bg-brand-950/60 dark:text-brand-300 hover:bg-brand-50 dark:hover:bg-brand-950/60;
+  }
+
+  .stat-card {
+    @apply card p-3.5 sm:p-4 flex items-start justify-between gap-2.5 sm:gap-3 hover:border-slate-300 dark:hover:border-slate-700 transition-colors min-w-0;
+  }
+
+  .stat-value {
+    font-size: clamp(1rem, 2vw, 1.35rem);
+    line-height: 1.2;
+    @apply font-bold text-slate-900 dark:text-white mt-1 truncate;
+  }
+
+  .chart-box {
+    @apply relative w-full h-56 sm:h-64;
+  }
+
+  .chart-box-sm {
+    @apply relative w-full h-52 sm:h-60;
+  }
+
+  /* Responsive modal backdrop & bottom-sheet on phones */
+  .modal-backdrop {
+    @apply fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-[1px] flex items-end sm:items-center justify-center p-0 sm:p-4;
+    overscroll-behavior: contain;
+  }
+
+  .modal-panel {
+    @apply card w-full max-h-[92dvh] overflow-y-auto rounded-b-none sm:rounded-b-xl rounded-t-2xl sm:rounded-t-xl shadow-xl;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    -webkit-overflow-scrolling: touch;
+  }
+}
+
+/* Automatic bottom-sheet adaptation for all existing fixed modals */
+@media (max-width: 639px) {
+  div[id^="modal-"] {
+    align-items: flex-end !important;
+    padding: 0 !important;
+  }
+  div[id^="modal-"] > .card {
+    max-width: 100% !important;
+    max-height: 92dvh !important;
+    border-bottom-left-radius: 0 !important;
+    border-bottom-right-radius: 0 !important;
+    border-top-left-radius: 1rem !important;
+    border-top-right-radius: 1rem !important;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  .btn, .btn-primary, .btn-secondary, .btn-danger, .btn-ghost {
+    min-height: 44px;
+  }
+  .btn-sm {
+    min-height: 38px;
+  }
+}
+
+/* Collapsible Desktop Sidebar State */
+@media (min-width: 1024px) {
+  html.sidebar-collapsed #sidebar {
+    width: 4.5rem;
+  }
+  html.sidebar-collapsed #main-shell {
+    padding-left: 4.5rem;
+  }
+  html.sidebar-collapsed .sidebar-label {
+    display: none;
+  }
+  html.sidebar-collapsed #sidebar .nav-link {
+    justify-content: center;
+    padding-left: 0.5rem;
+    padding-right: 0.5rem;
+  }
+  html.sidebar-collapsed #sidebar .sidebar-brand-text {
+    display: none;
+  }
+  html.sidebar-collapsed #sidebar .sidebar-user-text {
+    display: none;
+  }
+  html.sidebar-collapsed #sidebar .sidebar-divider {
+    margin-left: 0.5rem;
+    margin-right: 0.5rem;
+  }
+}
+
+/* Scrollbar styling */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  @apply bg-slate-300 dark:bg-slate-700 rounded-full;
+}
+
+/* Responsive page title */
+.page-title {
+  font-size: clamp(0.95rem, 1.8vw, 1.15rem);
+}
+
+/* Kanban column drag highlight & snap scrolling on touch */
+.kanban-board {
+  @apply flex gap-3 sm:gap-4 overflow-x-auto pb-4 items-start snap-x snap-mandatory;
+  -webkit-overflow-scrolling: touch;
+}
+.kanban-col {
+  @apply snap-start;
+}
+.kanban-col.drag-over {
+  @apply ring-2 ring-brand-400 bg-brand-50/40 dark:bg-brand-950/20;
+}
+
+/* Lock body scroll when mobile drawer or modal open */
+body.scroll-locked {
+  overflow: hidden;
+  touch-action: none;
+}
+
+/* Coarse pointer touch improvements */
+@media (pointer: coarse) {
+  .form-input, .form-select {
+    min-height: 44px;
+  }
+  a, button {
+    touch-action: manipulation;
+  }
+}
+
+/* Toast animations */
+@keyframes slideInRight {
+  from { opacity: 0; transform: translateX(18px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+.toast-enter {
+  animation: slideInRight 0.2s ease-out;
+}

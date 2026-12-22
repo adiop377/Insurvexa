@@ -1,0 +1,34 @@
+<form method="GET" action="/activity-logs" class="card p-4 mb-5 flex flex-wrap gap-3 items-end">
+  <div><label class="form-label">User</label><select name="user_id" class="form-select text-xs py-1.5"><option value="">All Users</option><% users.forEach((u) => { %><option value="<%= u.id %>" <%= filters.user_id === u.id ? 'selected' : '' %>><%= u.full_name %></option><% }) %></select></div>
+  <div><label class="form-label">Entity</label><select name="entity_type" class="form-select text-xs py-1.5"><option value="">All</option><% ['lead','customer','policy','claim','commission','sale','employee','auth'].forEach((t) => { %><option value="<%= t %>" <%= filters.entity_type === t ? 'selected' : '' %>><%= t %></option><% }) %></select></div>
+  <div><label class="form-label">From</label><input type="date" name="start_date" value="<%= filters.start_date || '' %>" class="form-input text-xs py-1.5" /></div>
+  <div><label class="form-label">To</label><input type="date" name="end_date" value="<%= filters.end_date || '' %>" class="form-input text-xs py-1.5" /></div>
+  <button class="btn-primary btn-sm">Filter</button>
+  <a href="/activity-logs" class="btn-secondary btn-sm">Reset</a>
+</form>
+
+<div class="card">
+  <div class="card-header"><h2 class="text-sm font-semibold">Immutable Audit Trail (<%= total %> records)</h2><span class="text-xs text-slate-400">Read-only — cannot be edited or deleted</span></div>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead><tr><th>Timestamp</th><th>User</th><th>Entity</th><th>Action</th><th>Description</th><th>Changes (Old → New)</th></tr></thead>
+      <tbody>
+        <% if (!logs.length) { %><tr><td colspan="6" class="text-center text-slate-400 py-8">No audit logs match.</td></tr><% } %>
+        <% logs.forEach((a) => { %>
+          <tr>
+            <td class="text-xs whitespace-nowrap"><%= formatDateTime(a.created_at) %></td>
+            <td class="text-xs font-medium"><%= a.user ? a.user.full_name : 'System' %></td>
+            <td><span class="badge badge-slate capitalize text-[10px]"><%= a.entity_type %></span></td>
+            <td class="font-mono text-[11px]"><%= a.action %></td>
+            <td class="text-xs"><%= a.description %></td>
+            <td class="text-[10px] font-mono max-w-xs truncate">
+              <% if (a.old_values || a.new_values) { %>
+                <span class="text-rose-500"><%= a.old_values ? JSON.stringify(a.old_values) : '{}' %></span> → <span class="text-emerald-600"><%= a.new_values ? JSON.stringify(a.new_values) : '{}' %></span>
+              <% } else { %>-<% } %>
+            </td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  </div>
+</div>

@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#4f46e5" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="/icons/icon-192.svg" />
+  <title><%= title %> — <%= appName %></title>
+  <link rel="stylesheet" href="/css/app.css" />
+  <script src="/vendor/lucide.min.js" defer></script>
+</head>
+<body class="min-h-[100dvh] bg-slate-50 dark:bg-slate-950 flex flex-col justify-center items-center px-4 py-8 sm:py-12">
+  <div class="w-full max-w-md">
+    <div class="flex items-center justify-center gap-3 mb-7">
+      <div class="w-11 h-11 rounded-xl bg-brand-600 text-white flex items-center justify-center font-bold text-xl shadow-soft shrink-0">I</div>
+      <div class="min-w-0">
+        <div class="text-xl font-bold tracking-wider text-slate-900 dark:text-white leading-none"><%= appName %></div>
+        <div class="text-xs font-medium text-brand-600 dark:text-brand-400 mt-1">Manage Smarter. Grow Faster.</div>
+        <div class="text-[11px] text-slate-400">Insurance &amp; Next-Generation Business Management</div>
+      </div>
+    </div>
+
+    <div class="card p-5 sm:p-8 shadow-card">
+      <%- body %>
+    </div>
+
+    <p class="text-center text-xs text-slate-400 mt-6">&copy; <%= new Date().getFullYear() %> <%= appName %>. Manage Smarter. Grow Faster.</p>
+  </div>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => { if (window.lucide) lucide.createIcons(); });
+  </script>
+</body>
+</html>

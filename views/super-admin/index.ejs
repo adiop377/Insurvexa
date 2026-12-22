@@ -1,0 +1,73 @@
+<!-- System Overview KPIs -->
+<div class="grid grid-cols-2 lg:grid-cols-5 gap-4 mb-6">
+  <div class="stat-card"><div><div class="text-xs text-slate-500">Workspaces</div><div class="text-2xl font-bold mt-1"><%= stats.totalOrgs %></div></div><div class="p-2 rounded-lg bg-indigo-50 text-indigo-600"><i data-lucide="building-2" class="w-4 h-4"></i></div></div>
+  <div class="stat-card"><div><div class="text-xs text-slate-500">Active Workspaces</div><div class="text-2xl font-bold mt-1 text-emerald-600"><%= stats.activeOrgs %></div></div><div class="p-2 rounded-lg bg-emerald-50 text-emerald-600"><i data-lucide="check-circle" class="w-4 h-4"></i></div></div>
+  <div class="stat-card"><div><div class="text-xs text-slate-500">Total Users</div><div class="text-2xl font-bold mt-1"><%= stats.totalUsers %></div></div><div class="p-2 rounded-lg bg-sky-50 text-sky-600"><i data-lucide="users" class="w-4 h-4"></i></div></div>
+  <div class="stat-card"><div><div class="text-xs text-slate-500">Total Leads</div><div class="text-2xl font-bold mt-1"><%= stats.totalLeads %></div></div><div class="p-2 rounded-lg bg-violet-50 text-violet-600"><i data-lucide="target" class="w-4 h-4"></i></div></div>
+  <div class="stat-card"><div><div class="text-xs text-slate-500">Total Sales</div><div class="text-2xl font-bold mt-1"><%= stats.totalSalesCount %></div></div><div class="p-2 rounded-lg bg-amber-50 text-amber-600"><i data-lucide="shopping-bag" class="w-4 h-4"></i></div></div>
+</div>
+
+<!-- Organizations / Workspaces -->
+<div class="card">
+  <div class="card-header">
+    <h2 class="text-sm font-semibold">Workspaces / Branches</h2>
+    <button onclick="openModal('modal-new-org')" class="btn-primary btn-sm"><i data-lucide="plus" class="w-4 h-4"></i> New Workspace</button>
+  </div>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead><tr><th>Workspace</th><th>Industry</th><th>Users / Leads</th><th>Status</th><th>Actions</th></tr></thead>
+      <tbody>
+        <% orgStats.forEach(({ org, users, leads }) => { %>
+          <tr>
+            <td>
+              <div class="font-semibold"><%= org.name %></div>
+              <div class="text-xs text-slate-400"><%= org.email || org.slug %></div>
+            </td>
+            <td class="capitalize text-xs"><%= org.industry %></td>
+            <td class="text-xs"><%= users %> users &bull; <%= leads %> leads</td>
+            <td><span class="badge <%= org.status === 'active' ? 'badge-emerald' : org.status === 'suspended' ? 'badge-rose' : 'badge-amber' %>"><%= org.status %></span></td>
+            <td>
+              <div class="flex items-center gap-1.5">
+                <form method="POST" action="/super-admin/organizations/<%= org.id %>/switch">
+                  <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+                  <button class="btn-secondary btn-sm">Open</button>
+                </form>
+                <form method="POST" action="/super-admin/organizations/<%= org.id %>/status">
+                  <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+                  <input type="hidden" name="status" value="<%= org.status === 'active' ? 'suspended' : 'active' %>" />
+                  <button class="btn-sm <%= org.status === 'active' ? 'btn-danger' : 'btn-primary' %>">
+                    <%= org.status === 'active' ? 'Suspend' : 'Activate' %>
+                  </button>
+                </form>
+              </div>
+            </td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- New Workspace Modal -->
+<div id="modal-new-org" class="hidden fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
+  <div class="card w-full max-w-xl max-h-[90vh] overflow-y-auto">
+    <div class="card-header"><h3 class="font-semibold text-sm">Create New Workspace</h3><button onclick="closeModal('modal-new-org')" class="text-slate-400 hover:text-slate-600">✕</button></div>
+    <form method="POST" action="/super-admin/organizations" class="card-body space-y-4">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div><label class="form-label">Workspace / Branch Name *</label><input name="name" required class="form-input" /></div>
+        <div><label class="form-label">Industry</label><select name="industry" class="form-select"><option value="insurance">Insurance</option><option value="real_estate">Real Estate</option><option value="marketing_agency">Marketing Agency</option><option value="sales_agency">Sales Agency</option><option value="telecalling">Telecalling</option><option value="general">Other / General</option></select></div>
+        <div><label class="form-label">Currency</label><select name="currency" class="form-select"><option value="INR">INR (₹)</option><option value="USD">USD ($)</option><option value="EUR">EUR (€)</option><option value="GBP">GBP (£)</option><option value="AED">AED</option></select></div>
+        <div><label class="form-label">Timezone</label><input name="timezone" value="Asia/Kolkata" class="form-input" /></div>
+      </div>
+      <hr class="border-slate-200 dark:border-slate-800" />
+      <div class="text-xs font-semibold text-slate-500">Initial Admin Account</div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div><label class="form-label">Admin Full Name *</label><input name="admin_name" required class="form-input" /></div>
+        <div><label class="form-label">Admin Email *</label><input name="admin_email" type="email" required class="form-input" /></div>
+        <div class="sm:col-span-2"><label class="form-label">Admin Password *</label><input name="admin_password" type="password" required minlength="8" class="form-input" /></div>
+      </div>
+      <div class="flex justify-end gap-2"><button type="button" onclick="closeModal('modal-new-org')" class="btn-secondary">Cancel</button><button type="submit" class="btn-primary">Create Workspace</button></div>
+    </form>
+  </div>
+</div>

@@ -1,0 +1,99 @@
+<div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+  <div>
+    <h2 class="text-xl font-bold flex items-center gap-2"><%= customer.full_name %> <span class="badge badge-slate font-mono"><%= customer.customer_code %></span></h2>
+    <p class="text-xs text-slate-500 mt-1">Customer since <%= formatDate(customer.customer_since) %> &bull; Total Paid Revenue: <strong><%= formatCurrency(totalSpent) %></strong></p>
+  </div>
+  <div class="flex gap-2">
+    <a href="<%= telLink %>" class="btn-secondary btn-sm"><i data-lucide="phone" class="w-4 h-4 text-sky-600"></i> Call</a>
+    <a href="<%= waLink %>" target="_blank" rel="noopener" class="btn-secondary btn-sm"><i data-lucide="message-circle" class="w-4 h-4 text-emerald-600"></i> WhatsApp</a>
+  </div>
+</div>
+
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+  <div class="card">
+    <div class="card-header"><h3 class="text-sm font-semibold">Profile Details</h3></div>
+    <form method="POST" action="/customers/<%= customer.id %>/update" class="card-body space-y-3">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+      <div><label class="form-label">Full Name</label><input name="full_name" value="<%= customer.full_name %>" class="form-input text-xs" /></div>
+      <div><label class="form-label">Phone</label><input name="phone" value="<%= customer.phone %>" class="form-input text-xs" /></div>
+      <div><label class="form-label">Email</label><input name="email" value="<%= customer.email || '' %>" class="form-input text-xs" /></div>
+      <div><label class="form-label">Status</label><select name="status" class="form-select text-xs"><option value="active" <%= customer.status === 'active' ? 'selected' : '' %>>Active</option><option value="inactive" <%= customer.status === 'inactive' ? 'selected' : '' %>>Inactive</option><option value="churned" <%= customer.status === 'churned' ? 'selected' : '' %>>Churned</option></select></div>
+      <div><label class="form-label">Address</label><textarea name="address" rows="2" class="form-input text-xs"><%= customer.address || '' %></textarea></div>
+      <% if (hasPermission('customers.update')) { %><button class="btn-primary btn-sm w-full">Update Customer</button><% } %>
+    </form>
+  </div>
+
+  <div class="lg:col-span-2 space-y-6">
+    <!-- Purchase History -->
+    <div class="card">
+      <div class="card-header"><h3 class="text-sm font-semibold">Purchase History (<%= sales.length %>)</h3><a href="/sales" class="text-xs text-brand-600 hover:underline">Manage Sales</a></div>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead><tr><th>Sale ID</th><th>Product</th><th>Final Amount</th><th>Status</th><th>Date</th></tr></thead>
+          <tbody>
+            <% if (!sales.length) { %><tr><td colspan="5" class="text-center text-slate-400 py-5">No purchases recorded yet.</td></tr><% } %>
+            <% sales.forEach((s) => { %>
+              <tr>
+                <td class="font-mono text-xs"><%= s.sale_code %></td>
+                <td><%= s.product_name || '-' %></td>
+                <td class="font-semibold"><%= formatCurrency(s.final_amount) %></td>
+                <td><span class="badge <%= s.payment_status === 'paid' ? 'badge-emerald' : 'badge-amber' %>"><%= s.payment_status %></span></td>
+                <td class="text-xs"><%= formatDate(s.created_at) %></td>
+              </tr>
+            <% }) %>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Notes -->
+    <div class="card">
+      <div class="card-header"><h3 class="text-sm font-semibold">Customer Notes</h3></div>
+      <div class="card-body space-y-3">
+        <form method="POST" action="/customers/<%= customer.id %>/notes" class="flex gap-2">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+          <input name="content" required placeholder="Add a customer note..." class="form-input text-xs flex-1" />
+          <button class="btn-primary btn-sm">Post</button>
+        </form>
+        <% notes.forEach((n) => { %>
+          <div class="p-3 rounded-lg bg-slate-50 dark:bg-slate-800/50 text-xs">
+            <div class="text-slate-400 mb-1"><strong><%= n.author ? n.author.full_name : 'User' %></strong> &bull; <%= formatDateTime(n.created_at) %></div>
+            <p><%= n.content %></p>
+          </div>
+        <% }) %>
+      </div>
+    </div>
+
+    <!-- Calls & Follow-ups -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div class="card">
+        <div class="card-header"><h3 class="text-sm font-semibold">Call History (<%= calls.length %>)</h3></div>
+        <div class="card-body text-xs space-y-2 max-h-56 overflow-y-auto">
+          <% if (!calls.length) { %><div class="text-slate-400">No calls yet.</div><% } %>
+          <% calls.forEach((c) => { %><div class="pb-2 border-b border-slate-100 dark:border-slate-800"><strong><%= c.call_type %></strong> &bull; <%= c.call_status %> (<%= c.duration_seconds %>s)<div class="text-slate-400"><%= formatDateTime(c.called_at) %></div></div><% }) %>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-header"><h3 class="text-sm font-semibold">Follow-ups (<%= followUps.length %>)</h3></div>
+        <div class="card-body text-xs space-y-2 max-h-56 overflow-y-auto">
+          <% if (!followUps.length) { %><div class="text-slate-400">No follow-ups yet.</div><% } %>
+          <% followUps.forEach((f) => { %><div class="pb-2 border-b border-slate-100 dark:border-slate-800"><strong><%= f.title %></strong> — <%= f.status %><div class="text-slate-400"><%= formatDateTime(f.scheduled_at) %></div></div><% }) %>
+        </div>
+      </div>
+    </div>
+
+    <!-- Insurance Policies -->
+    <div class="card">
+      <div class="card-header"><h3 class="text-sm font-semibold">Insurance Policies (<%= policies.length %>)</h3><a href="/policies" class="text-xs text-brand-600 hover:underline">Manage Policies</a></div>
+      <div class="table-wrap"><table class="data-table"><thead><tr><th>Policy #</th><th>Company</th><th>Premium</th><th>Renewal</th><th>Status</th></tr></thead><tbody>
+        <% if (!policies.length) { %><tr><td colspan="5" class="text-center text-slate-400 py-4">No policies linked to this customer yet.</td></tr><% } %>
+        <% policies.forEach((p) => { %>
+          <tr><td><a href="/policies/<%= p.id %>" class="font-mono text-xs text-brand-600 hover:underline"><%= p.policy_number %></a></td><td class="text-xs"><%= p.insurance_company %></td><td class="text-xs font-semibold"><%= formatCurrency(p.premium_amount) %></td><td class="text-xs"><%= p.renewal_date ? formatDate(p.renewal_date) : '-' %></td><td><span class="badge badge-emerald capitalize"><%= p.status %></span></td></tr>
+        <% }) %>
+      </tbody></table></div>
+    </div>
+
+    <!-- Private Documents -->
+    <%- include('../partials/documents', { documents, entityType: 'customer', entityId: customer.id }) %>
+  </div>
+</div>

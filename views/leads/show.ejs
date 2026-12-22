@@ -1,0 +1,182 @@
+<!-- Header -->
+<div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+  <div>
+    <div class="flex items-center gap-2">
+      <a href="/leads" class="text-slate-400 hover:text-slate-600"><i data-lucide="arrow-left" class="w-4 h-4"></i></a>
+      <h2 class="text-xl font-bold"><%= lead.full_name %></h2>
+      <span class="badge font-mono badge-slate"><%= lead.lead_code %></span>
+      <span class="badge" style="background-color:<%= lead.status ? lead.status.color : '#6366f1' %>1a; color:<%= lead.status ? lead.status.color : '#6366f1' %>"><%= lead.status ? lead.status.name : '-' %></span>
+    </div>
+    <p class="text-xs text-slate-500 mt-1">Assigned to: <strong><%= lead.assignee ? lead.assignee.full_name : 'Unassigned' %></strong> &bull; Created <%= formatDateTime(lead.created_at) %></p>
+  </div>
+  <div class="flex flex-wrap items-center gap-2">
+    <a href="<%= telLink %>" class="btn-secondary btn-sm"><i data-lucide="phone-call" class="w-4 h-4 text-sky-600"></i> Call Now</a>
+    <a href="<%= waLink %>" target="_blank" rel="noopener" class="btn-secondary btn-sm"><i data-lucide="message-circle" class="w-4 h-4 text-emerald-600"></i> WhatsApp</a>
+    <% if (hasPermission('leads.convert') && !lead.customer_id) { %>
+      <form method="POST" action="/leads/<%= lead.id %>/convert">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+        <button class="btn-primary btn-sm"><i data-lucide="user-check" class="w-4 h-4"></i> Convert to Customer</button>
+      </form>
+    <% } else if (lead.customer) { %>
+      <a href="/customers/<%= lead.customer.id %>" class="btn-secondary btn-sm"><i data-lucide="user-check" class="w-4 h-4 text-emerald-600"></i> View Customer</a>
+    <% } %>
+    <% if (hasPermission('leads.delete')) { %>
+      <form method="POST" action="/leads/<%= lead.id %>/delete" onsubmit="return confirm('Delete this lead?')">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+        <button class="btn-danger btn-sm"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+      </form>
+    <% } %>
+  </div>
+</div>
+
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+  <!-- Left: Details & Edit Form -->
+  <div class="space-y-6">
+    <div class="card">
+      <div class="card-header"><h3 class="text-sm font-semibold">Lead Information</h3></div>
+      <form method="POST" action="/leads/<%= lead.id %>/update" class="card-body space-y-3">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+        <div><label class="form-label">Full Name</label><input name="full_name" value="<%= lead.full_name %>" class="form-input text-xs" /></div>
+        <div class="grid grid-cols-2 gap-2">
+          <div><label class="form-label">Phone</label><input name="phone" value="<%= lead.phone %>" class="form-input text-xs" /></div>
+          <div><label class="form-label">Alt Phone</label><input name="alternate_phone" value="<%= lead.alternate_phone || '' %>" class="form-input text-xs" /></div>
+        </div>
+        <div><label class="form-label">Email</label><input name="email" value="<%= lead.email || '' %>" class="form-input text-xs" /></div>
+        <div class="grid grid-cols-2 gap-2">
+          <div><label class="form-label">Status</label><select name="status_id" class="form-select text-xs"><% statuses.forEach((s) => { %><option value="<%= s.id %>" <%= lead.status_id === s.id ? 'selected' : '' %>><%= s.name %></option><% }) %></select></div>
+          <div><label class="form-label">Priority</label><select name="priority" class="form-select text-xs"><% ['low','medium','high','urgent'].forEach((p) => { %><option value="<%= p %>" <%= lead.priority === p ? 'selected' : '' %>><%= p %></option><% }) %></select></div>
+        </div>
+        <div><label class="form-label">Assignee</label><select name="assigned_to" class="form-select text-xs"><option value="">Unassigned</option><% employees.forEach((e) => { %><option value="<%= e.id %>" <%= lead.assigned_to === e.id ? 'selected' : '' %>><%= e.full_name %></option><% }) %></select></div>
+        <div><label class="form-label">City / State</label><div class="grid grid-cols-2 gap-2"><input name="city" value="<%= lead.city || '' %>" placeholder="City" class="form-input text-xs" /><input name="state" value="<%= lead.state || '' %>" placeholder="State" class="form-input text-xs" /></div></div>
+        <div><label class="form-label">Notes</label><textarea name="notes" rows="2" class="form-input text-xs"><%= lead.notes || '' %></textarea></div>
+        <% if (hasPermission('leads.update')) { %>
+          <button type="submit" class="btn-primary btn-sm w-full">Save Changes</button>
+        <% } %>
+      </form>
+    </div>
+
+    <!-- Assignment History -->
+    <div class="card">
+      <div class="card-header"><h3 class="text-sm font-semibold">Assignment History</h3></div>
+      <div class="card-body space-y-2 text-xs">
+        <% if (!assignments.length) { %><div class="text-slate-400">No reassignment history.</div><% } %>
+        <% assignments.forEach((a) => { %>
+          <div class="pb-2 border-b border-slate-100 dark:border-slate-800 last:border-0">
+            <span class="font-medium"><%= a.newAssignee ? a.newAssignee.full_name : '-' %></span>
+            <span class="text-slate-400"> &bull; <%= formatDateTime(a.created_at) %></span>
+            <% if (a.reason) { %><div class="text-slate-500"><%= a.reason %></div><% } %>
+          </div>
+        <% }) %>
+      </div>
+    </div>
+  </div>
+
+  <!-- Middle & Right: Quick Actions + Timeline -->
+  <div class="lg:col-span-2 space-y-6">
+    <!-- Quick Log Call / Follow-up / Note -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div class="card">
+        <div class="card-header"><h3 class="text-sm font-semibold">Log Call</h3></div>
+        <form method="POST" action="/calls" class="card-body space-y-2.5">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+          <input type="hidden" name="lead_id" value="<%= lead.id %>" />
+          <input type="hidden" name="phone_number" value="<%= lead.phone %>" />
+          <input type="hidden" name="redirect_to" value="/leads/<%= lead.id %>" />
+          <div class="grid grid-cols-2 gap-2">
+            <select name="call_type" class="form-select text-xs"><option value="outgoing">Outgoing</option><option value="incoming">Incoming</option><option value="missed">Missed</option></select>
+            <select name="call_status" class="form-select text-xs"><option value="connected">Connected</option><option value="completed">Completed</option><option value="not_answered">Not Answered</option><option value="busy">Busy</option><option value="failed">Failed</option></select>
+          </div>
+          <input name="duration_seconds" type="number" min="0" placeholder="Duration (seconds)" class="form-input text-xs" />
+          <textarea name="notes" rows="2" placeholder="Call summary..." class="form-input text-xs"></textarea>
+          <button type="submit" class="btn-secondary btn-sm w-full">Save Call Log</button>
+        </form>
+      </div>
+
+      <div class="card">
+        <div class="card-header"><h3 class="text-sm font-semibold">Schedule Follow-up</h3></div>
+        <form method="POST" action="/follow-ups" class="card-body space-y-2.5">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+          <input type="hidden" name="lead_id" value="<%= lead.id %>" />
+          <input type="hidden" name="redirect_to" value="/leads/<%= lead.id %>" />
+          <input name="title" required placeholder="e.g. Send policy quote" class="form-input text-xs" />
+          <input name="scheduled_at" type="datetime-local" required class="form-input text-xs" />
+          <select name="priority" class="form-select text-xs"><option value="medium">Medium Priority</option><option value="high">High</option><option value="urgent">Urgent</option><option value="low">Low</option></select>
+          <button type="submit" class="btn-secondary btn-sm w-full">Add Follow-up</button>
+        </form>
+      </div>
+    </div>
+
+    <!-- Notes -->
+    <div class="card">
+      <div class="card-header"><h3 class="text-sm font-semibold">Lead Notes</h3></div>
+      <div class="card-body space-y-3">
+        <form method="POST" action="/leads/<%= lead.id %>/notes" class="flex gap-2">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+          <input name="content" required placeholder="Write a note..." class="form-input text-xs flex-1" />
+          <button type="submit" class="btn-primary btn-sm">Post</button>
+        </form>
+        <div class="space-y-2 pt-2">
+          <% if (!notes.length) { %><div class="text-xs text-slate-400">No notes yet.</div><% } %>
+          <% notes.forEach((n) => { %>
+            <div class="p-3 rounded-lg bg-slate-50 dark:bg-slate-800/50 text-xs">
+              <div class="flex justify-between text-slate-400 mb-1">
+                <strong class="text-slate-700 dark:text-slate-200"><%= n.author ? n.author.full_name : 'User' %></strong>
+                <span><%= formatDateTime(n.created_at) %></span>
+              </div>
+              <p class="text-slate-700 dark:text-slate-300"><%= n.content %></p>
+            </div>
+          <% }) %>
+        </div>
+      </div>
+    </div>
+
+    <!-- Call History & Follow-ups -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div class="card">
+        <div class="card-header"><h3 class="text-sm font-semibold">Call History (<%= calls.length %>)</h3></div>
+        <div class="card-body space-y-2 text-xs max-h-60 overflow-y-auto">
+          <% if (!calls.length) { %><div class="text-slate-400">No calls logged.</div><% } %>
+          <% calls.forEach((c) => { %>
+            <div class="pb-2 border-b border-slate-100 dark:border-slate-800 last:border-0">
+              <div class="flex justify-between"><strong class="capitalize"><%= c.call_type %> &bull; <%= c.call_status %></strong><span class="text-slate-400"><%= c.duration_seconds %>s</span></div>
+              <% if (c.notes) { %><div class="text-slate-600 dark:text-slate-400 mt-0.5"><%= c.notes %></div><% } %>
+              <div class="text-[11px] text-slate-400"><%= formatDateTime(c.called_at) %></div>
+            </div>
+          <% }) %>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header"><h3 class="text-sm font-semibold">Follow-ups (<%= followUps.length %>)</h3></div>
+        <div class="card-body space-y-2 text-xs max-h-60 overflow-y-auto">
+          <% if (!followUps.length) { %><div class="text-slate-400">No follow-ups scheduled.</div><% } %>
+          <% followUps.forEach((f) => { %>
+            <div class="pb-2 border-b border-slate-100 dark:border-slate-800 last:border-0 flex items-center justify-between gap-2">
+              <div>
+                <div class="font-medium"><%= f.title %></div>
+                <div class="text-[11px] text-slate-400"><%= formatDateTime(f.scheduled_at) %> &bull; <span class="capitalize"><%= f.status %></span></div>
+              </div>
+              <% if (f.status === 'pending' || f.status === 'overdue') { %>
+                <form method="POST" action="/follow-ups/<%= f.id %>/complete"><input type="hidden" name="_csrf" value="<%= csrfToken %>" /><button class="btn-secondary btn-sm">Done</button></form>
+              <% } %>
+            </div>
+          <% }) %>
+        </div>
+      </div>
+    </div>
+
+    <!-- Activity Timeline -->
+    <div class="card">
+      <div class="card-header"><h3 class="text-sm font-semibold">Activity Timeline</h3></div>
+      <div class="card-body space-y-3 text-xs max-h-72 overflow-y-auto">
+        <% if (!activities.length) { %><div class="text-slate-400">No activity recorded yet.</div><% } %>
+        <% activities.forEach((a) => { %>
+          <div class="flex items-start justify-between gap-3 pb-2 border-b border-slate-100 dark:border-slate-800 last:border-0">
+            <div><strong class="text-slate-800 dark:text-slate-200"><%= a.user ? a.user.full_name : 'System' %></strong> — <%= a.description %></div>
+            <span class="text-[11px] text-slate-400 whitespace-nowrap"><%= formatDateTime(a.created_at) %></span>
+          </div>
+        <% }) %>
+      </div>
+    </div>
+  </div>
+</div>

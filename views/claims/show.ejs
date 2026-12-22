@@ -1,0 +1,40 @@
+<div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+  <div>
+    <h2 class="text-xl font-bold flex items-center gap-2"><%= claim.claim_ref %> <span class="badge <%= claim.status === 'settled' || claim.status === 'approved' ? 'badge-emerald' : claim.status === 'rejected' ? 'badge-rose' : 'badge-amber' %> capitalize"><%= claim.status.replace('_',' ') %></span></h2>
+    <p class="text-xs text-slate-500 mt-1">Policy: <a href="/policies/<%= claim.policy_id %>" class="text-brand-600 hover:underline"><%= claim.policy ? claim.policy.policy_number : '-' %></a> &bull; Customer: <a href="/customers/<%= claim.customer_id %>" class="text-brand-600 hover:underline"><%= claim.customer ? claim.customer.full_name : '-' %></a> &bull; Amount: <strong><%= formatCurrency(claim.claim_amount) %></strong></p>
+  </div>
+</div>
+
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
+  <div class="card">
+    <div class="card-header"><h3 class="text-sm font-semibold">Update Claim Status</h3></div>
+    <form method="POST" action="/claims/<%= claim.id %>/status" class="card-body space-y-3">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+      <div><label class="form-label">New Status</label><select name="status" class="form-select text-xs"><% statuses.forEach((s) => { %><option value="<%= s %>" <%= claim.status === s ? 'selected' : '' %>><%= s.replace('_',' ') %></option><% }) %></select></div>
+      <div><label class="form-label">Approved Amount (optional)</label><input name="approved_amount" type="number" step="0.01" value="<%= claim.approved_amount || '' %>" class="form-input text-xs" /></div>
+      <div><label class="form-label">Remarks</label><textarea name="remarks" rows="2" class="form-input text-xs"></textarea></div>
+      <% if (hasPermission('claims.manage')) { %><button class="btn-primary btn-sm w-full">Update Status</button><% } %>
+    </form>
+  </div>
+
+  <div class="lg:col-span-2 card">
+    <div class="card-header"><h3 class="text-sm font-semibold">Claim Status History &amp; Notes</h3></div>
+    <div class="card-body space-y-3">
+      <form method="POST" action="/claims/<%= claim.id %>/notes" class="flex gap-2">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+        <input name="remarks" required placeholder="Add follow-up note..." class="form-input text-xs flex-1" />
+        <button class="btn-secondary btn-sm">Post</button>
+      </form>
+      <div class="divide-y divide-slate-100 dark:divide-slate-800 text-xs">
+        <% history.forEach((h) => { %>
+          <div class="py-2.5 flex justify-between gap-3">
+            <div><strong class="capitalize"><%= h.to_status.replace('_',' ') %></strong> — <%= h.remarks || 'Status updated' %><div class="text-[11px] text-slate-400">by <%= h.user ? h.user.full_name : 'System' %></div></div>
+            <span class="text-[11px] text-slate-400 whitespace-nowrap"><%= formatDateTime(h.created_at) %></span>
+          </div>
+        <% }) %>
+      </div>
+    </div>
+  </div>
+</div>
+
+<%- include('../partials/documents', { documents, entityType: 'claim', entityId: claim.id }) %>

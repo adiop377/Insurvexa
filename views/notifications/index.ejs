@@ -1,0 +1,34 @@
+<div class="card">
+  <div class="card-header">
+    <div class="flex items-center gap-2">
+      <a href="/notifications" class="btn-sm <%= filter === 'all' ? 'btn-primary' : 'btn-secondary' %>">All</a>
+      <a href="/notifications?filter=unread" class="btn-sm <%= filter === 'unread' ? 'btn-primary' : 'btn-secondary' %>">Unread</a>
+    </div>
+    <button onclick="markAllNotificationsRead().then(() => location.reload())" class="btn-secondary btn-sm">Mark all as read</button>
+  </div>
+  <div class="divide-y divide-slate-100 dark:divide-slate-800">
+    <% if (!notifications.length) { %>
+      <div class="p-10 text-center text-sm text-slate-400">No notifications found.</div>
+    <% } %>
+    <% notifications.forEach((n) => { %>
+      <div class="p-4 flex items-start justify-between gap-4 <%= n.is_read ? '' : 'bg-brand-50/40 dark:bg-brand-950/20' %>">
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="font-semibold text-sm"><%= n.title %></span>
+            <% if (!n.is_read) { %><span class="badge badge-indigo">New</span><% } %>
+          </div>
+          <p class="text-xs text-slate-600 dark:text-slate-400 mt-1"><%= n.message %></p>
+          <div class="text-[11px] text-slate-400 mt-1"><%= new Date(n.created_at).toLocaleString('en-IN') %></div>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <% if (n.link) { %>
+            <a href="<%= n.link %>" class="btn-secondary btn-sm">Open</a>
+          <% } %>
+          <% if (!n.is_read) { %>
+            <button onclick="markNotificationRead('<%= n.id %>').then(() => location.reload())" class="btn-ghost btn-sm">Mark read</button>
+          <% } %>
+        </div>
+      </div>
+    <% }) %>
+  </div>
+</div>

@@ -1,0 +1,400 @@
+<!-- Filters Bar -->
+<form method="GET" action="/dashboard" class="card p-3.5 sm:p-4 mb-5 grid grid-cols-2 sm:grid-cols-3 lg:flex lg:flex-wrap lg:items-end gap-3">
+  <div class="col-span-1">
+    <label class="form-label">From Date</label>
+    <input type="date" name="start_date" value="<%= filters.start_date || '' %>" class="form-input text-xs py-1.5" />
+  </div>
+  <div class="col-span-1">
+    <label class="form-label">To Date</label>
+    <input type="date" name="end_date" value="<%= filters.end_date || '' %>" class="form-input text-xs py-1.5" />
+  </div>
+  <div class="col-span-2 sm:col-span-1">
+    <label class="form-label">Employee</label>
+    <select name="employee_id" class="form-select text-xs py-1.5">
+      <option value="">All Employees</option>
+      <% employees.forEach((e) => { %>
+        <option value="<%= e.id %>" <%= filters.employee_id === e.id ? 'selected' : '' %>><%= e.full_name %></option>
+      <% }) %>
+    </select>
+  </div>
+  <div class="col-span-2 sm:col-span-1">
+    <label class="form-label">Team</label>
+    <select name="team_id" class="form-select text-xs py-1.5">
+      <option value="">All Teams</option>
+      <% teams.forEach((t) => { %>
+        <option value="<%= t.id %>" <%= filters.team_id === t.id ? 'selected' : '' %>><%= t.name %></option>
+      <% }) %>
+    </select>
+  </div>
+  <div class="col-span-2 sm:col-span-1 flex gap-2">
+    <button type="submit" class="btn-primary btn-sm flex-1 lg:flex-none"><i data-lucide="filter" class="w-3.5 h-3.5"></i> Apply</button>
+    <a href="/dashboard" class="btn-secondary btn-sm flex-1 lg:flex-none">Reset</a>
+  </div>
+</form>
+
+<!-- 14 KPI Cards -->
+<div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-7 gap-3 sm:gap-3.5 mb-6">
+  <%
+    const cards = [
+      { label: 'Total Leads', value: kpis.totalLeads, icon: 'target', color: 'text-indigo-600 bg-indigo-50 dark:bg-indigo-950/60' },
+      { label: 'New Leads', value: kpis.newLeads, icon: 'sparkles', color: 'text-sky-600 bg-sky-50 dark:bg-sky-950/60' },
+      { label: 'Active Leads', value: kpis.activeLeads, icon: 'activity', color: 'text-violet-600 bg-violet-50 dark:bg-violet-950/60' },
+      { label: 'Converted', value: kpis.convertedLeads, icon: 'check-circle-2', color: 'text-emerald-600 bg-emerald-50 dark:bg-emerald-950/60' },
+      { label: 'Lost Leads', value: kpis.lostLeads, icon: 'x-circle', color: 'text-rose-600 bg-rose-50 dark:bg-rose-950/60' },
+      { label: 'Customers', value: kpis.totalCustomers, icon: 'users', color: 'text-teal-600 bg-teal-50 dark:bg-teal-950/60' },
+      { label: 'Employees', value: kpis.totalEmployees, icon: 'user-check', color: 'text-slate-600 bg-slate-100 dark:bg-slate-800' },
+      { label: 'Total Sales', value: kpis.totalSales, icon: 'shopping-bag', color: 'text-amber-600 bg-amber-50 dark:bg-amber-950/60' },
+      { label: 'Total Revenue', value: formatCurrency(kpis.totalRevenue), icon: 'indian-rupee', color: 'text-emerald-700 bg-emerald-50 dark:bg-emerald-950/60' },
+      { label: 'Pending F/U', value: kpis.pendingFollowUps, icon: 'clock', color: 'text-amber-600 bg-amber-50 dark:bg-amber-950/60' },
+      { label: 'Overdue F/U', value: kpis.overdueFollowUps, icon: 'alert-triangle', color: 'text-rose-600 bg-rose-50 dark:bg-rose-950/60' },
+      { label: "Today's Calls", value: kpis.todayCalls, icon: 'phone-call', color: 'text-sky-600 bg-sky-50 dark:bg-sky-950/60' },
+      { label: 'Connected Calls', value: kpis.connectedCalls, icon: 'phone-incoming', color: 'text-emerald-600 bg-emerald-50 dark:bg-emerald-950/60' },
+      { label: 'Conversion Rate', value: kpis.conversionRate + '%', icon: 'trending-up', color: 'text-indigo-600 bg-indigo-50 dark:bg-indigo-950/60' },
+    ];
+  %>
+  <% cards.forEach((c) => { %>
+    <div class="stat-card">
+      <div class="min-w-0">
+        <div class="text-[11px] font-medium text-slate-500 dark:text-slate-400 truncate"><%= c.label %></div>
+        <div class="text-lg font-bold text-slate-900 dark:text-white mt-1 truncate"><%= c.value %></div>
+      </div>
+      <div class="p-2 rounded-lg shrink-0 <%= c.color %>">
+        <i data-lucide="<%= c.icon %>" class="w-4 h-4"></i>
+      </div>
+    </div>
+  <% }) %>
+</div>
+
+<!-- Commission & Insurance Overview Row -->
+<div class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3.5 mb-6">
+  <div class="stat-card"><div><div class="text-[11px] font-medium text-slate-500">Active Policies</div><div class="text-xl font-bold mt-1 text-indigo-600"><%= kpis.activePoliciesCount || 0 %></div></div><div class="p-2 rounded-lg bg-indigo-50 text-indigo-600"><i data-lucide="shield-check" class="w-4 h-4"></i></div></div>
+  <div class="stat-card"><div><div class="text-[11px] font-medium text-slate-500">Renewals (7/15/30d)</div><div class="text-base font-bold mt-1 text-amber-600"><%= kpis.renewalsDue7 || 0 %> / <%= kpis.renewalsDue15 || 0 %> / <%= kpis.renewalsDue30 || 0 %></div></div><div class="p-2 rounded-lg bg-amber-50 text-amber-600"><i data-lucide="refresh-cw" class="w-4 h-4"></i></div></div>
+  <div class="stat-card"><div><div class="text-[11px] font-medium text-slate-500">Pending Claims</div><div class="text-xl font-bold mt-1 text-rose-600"><%= kpis.pendingClaimsCount || 0 %></div></div><div class="p-2 rounded-lg bg-rose-50 text-rose-600"><i data-lucide="file-warning" class="w-4 h-4"></i></div></div>
+  <div class="stat-card"><div><div class="text-[11px] font-medium text-slate-500">Commission Earned</div><div class="text-lg font-bold mt-1 text-emerald-600"><%= formatCurrency(commissionSummary ? commissionSummary.earned : 0) %></div></div><div class="p-2 rounded-lg bg-emerald-50 text-emerald-600"><i data-lucide="percent" class="w-4 h-4"></i></div></div>
+  <div class="stat-card"><div><div class="text-[11px] font-medium text-slate-500">Commission Pending</div><div class="text-lg font-bold mt-1 text-amber-600"><%= formatCurrency(commissionSummary ? commissionSummary.pending : 0) %></div></div><div class="p-2 rounded-lg bg-amber-50 text-amber-600"><i data-lucide="clock" class="w-4 h-4"></i></div></div>
+  <div class="stat-card"><div><div class="text-[11px] font-medium text-slate-500">Commission Paid</div><div class="text-lg font-bold mt-1 text-sky-600"><%= formatCurrency(commissionSummary ? commissionSummary.paid : 0) %></div></div><div class="p-2 rounded-lg bg-sky-50 text-sky-600"><i data-lucide="check-circle" class="w-4 h-4"></i></div></div>
+</div>
+
+<!-- Charts Row 1 -->
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+  <div class="card">
+    <div class="card-header"><h2 class="text-sm font-semibold">Monthly Revenue</h2></div>
+    <div class="card-body chart-box"><canvas id="chartMonthlyRevenue"></canvas></div>
+  </div>
+  <div class="card">
+    <div class="card-header"><h2 class="text-sm font-semibold">Weekly Sales (Last 7 Days)</h2></div>
+    <div class="card-body chart-box"><canvas id="chartWeeklySales"></canvas></div>
+  </div>
+</div>
+
+<!-- Charts Row 2 -->
+<div class="grid grid-cols-1 md:grid-cols-3 gap-5 sm:gap-6 mb-6">
+  <div class="card">
+    <div class="card-header"><h2 class="text-sm font-semibold">Lead Pipeline Breakdown</h2></div>
+    <div class="card-body chart-box-sm"><canvas id="chartLeadConversion"></canvas></div>
+  </div>
+  <div class="card">
+    <div class="card-header"><h2 class="text-sm font-semibold">Lead Sources</h2></div>
+    <div class="card-body chart-box-sm"><canvas id="chartLeadSources"></canvas></div>
+  </div>
+  <div class="card">
+    <div class="card-header"><h2 class="text-sm font-semibold">Follow-up Completion</h2></div>
+    <div class="card-body chart-box-sm"><canvas id="chartFollowUps"></canvas></div>
+  </div>
+</div>
+
+<!-- Charts Row 3 -->
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-5 sm:gap-6 mb-6">
+  <div class="card">
+    <div class="card-header"><h2 class="text-sm font-semibold">Employee Performance (Leads vs Converted)</h2></div>
+    <div class="card-body chart-box"><canvas id="chartEmployeePerf"></canvas></div>
+  </div>
+  <div class="card">
+    <div class="card-header"><h2 class="text-sm font-semibold">Daily Call Activity (Last 7 Days)</h2></div>
+    <div class="card-body chart-box"><canvas id="chartDailyCalls"></canvas></div>
+  </div>
+</div>
+
+<!-- Today's & Overdue Follow-ups -->
+<div class="grid grid-cols-1 xl:grid-cols-2 gap-6 mb-6">
+  <div class="card">
+    <div class="card-header"><h2 class="text-sm font-semibold">Today's Follow-ups (<%= todaysFollowUps.length %>)</h2><a href="/follow-ups?filter=today" class="text-xs text-brand-600 font-medium hover:underline">View all</a></div>
+    <div class="table-wrap"><table class="data-table"><thead><tr><th>Customer / Lead</th><th>Phone</th><th>Employee</th><th>Priority</th><th>Status</th></tr></thead><tbody>
+      <% if (!todaysFollowUps.length) { %><tr><td colspan="5" class="text-center text-slate-400 py-5">No follow-ups scheduled for today.</td></tr><% } %>
+      <% todaysFollowUps.forEach((f) => { %>
+        <tr>
+          <td class="text-xs font-medium"><%= f.lead ? f.lead.full_name : (f.customer ? f.customer.full_name : f.title) %></td>
+          <td class="text-xs"><%= f.lead ? f.lead.phone : (f.customer ? f.customer.phone : '-') %></td>
+          <td class="text-xs"><%= f.assignee ? f.assignee.full_name : '-' %></td>
+          <td><span class="badge badge-slate capitalize text-[10px]"><%= f.priority %></span></td>
+          <td><span class="badge <%= f.status === 'completed' ? 'badge-emerald' : f.status === 'overdue' ? 'badge-rose' : 'badge-amber' %> capitalize text-[10px]"><%= f.status %></span></td>
+        </tr>
+      <% }) %>
+    </tbody></table></div>
+  </div>
+
+  <div class="card">
+    <div class="card-header"><h2 class="text-sm font-semibold text-rose-600">Overdue Follow-ups (<%= overdueFollowUpsList.length %>)</h2><a href="/follow-ups?filter=overdue" class="text-xs text-rose-600 font-medium hover:underline">View all</a></div>
+    <div class="table-wrap"><table class="data-table"><thead><tr><th>Contact</th><th>Employee</th><th>Scheduled</th><th>Overdue By</th></tr></thead><tbody>
+      <% if (!overdueFollowUpsList.length) { %><tr><td colspan="4" class="text-center text-slate-400 py-5">Great! Zero overdue follow-ups.</td></tr><% } %>
+      <% overdueFollowUpsList.forEach((f) => {
+        const hrs = Math.max(1, Math.round((Date.now() - new Date(f.scheduled_at).getTime()) / 3600000));
+        const dur = hrs >= 24 ? `${Math.floor(hrs / 24)}d ${hrs % 24}h` : `${hrs}h`;
+      %>
+        <tr>
+          <td class="text-xs font-medium"><%= f.lead ? f.lead.full_name : (f.customer ? f.customer.full_name : f.title) %></td>
+          <td class="text-xs"><%= f.assignee ? f.assignee.full_name : '-' %></td>
+          <td class="text-xs"><%= formatDateTime(f.scheduled_at) %></td>
+          <td><span class="badge badge-rose text-[10px]"><%= dur %> overdue</span></td>
+        </tr>
+      <% }) %>
+    </tbody></table></div>
+  </div>
+</div>
+
+<!-- Leaderboard & Monthly Target Achievement -->
+<div class="grid grid-cols-1 xl:grid-cols-2 gap-6 mb-6">
+  <div class="card">
+    <div class="card-header"><h2 class="text-sm font-semibold">Employee Performance Leaderboard</h2><a href="/employees" class="text-xs text-brand-600 hover:underline">View Team</a></div>
+    <div class="table-wrap"><table class="data-table"><thead><tr><th>#</th><th>Employee</th><th>Calls</th><th>Leads</th><th>Conv.</th><th>Sales</th></tr></thead><tbody>
+      <% if (!leaderboard.length) { %><tr><td colspan="6" class="text-center text-slate-400 py-5">No employees yet.</td></tr><% } %>
+      <% leaderboard.slice(0, 8).forEach((row, idx) => { %>
+        <tr>
+          <td class="text-xs font-bold"><%= idx + 1 %></td>
+          <td class="text-xs font-semibold"><%= row.name %></td>
+          <td class="text-xs"><%= row.calls %></td>
+          <td class="text-xs"><%= row.leads %></td>
+          <td class="text-xs text-emerald-600 font-semibold"><%= row.converted %></td>
+          <td class="text-xs font-semibold"><%= formatCurrency(row.sales) %></td>
+        </tr>
+      <% }) %>
+    </tbody></table></div>
+  </div>
+
+  <div class="card">
+    <div class="card-header"><h2 class="text-sm font-semibold">Monthly Target Achievement</h2></div>
+    <div class="card-body space-y-3 max-h-72 overflow-y-auto">
+      <% if (!targets.length) { %><div class="text-xs text-slate-400 py-4 text-center">No targets configured. Edit employee profiles to set monthly targets.</div><% } %>
+      <% targets.forEach((t) => { %>
+        <div class="text-xs space-y-1 pb-2 border-b border-slate-100 dark:border-slate-800 last:border-0">
+          <div class="flex justify-between font-semibold"><span><%= t.name %></span><span class="text-slate-400">Sales: <%= formatCurrency(t.salesActual) %> / <%= formatCurrency(t.salesTarget) %> (<%= t.salesPct %>%)</span></div>
+          <div class="w-full h-2 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden"><div class="h-full bg-brand-600 rounded-full" style="width:<%= t.salesPct %>%"></div></div>
+          <div class="flex justify-between text-[11px] text-slate-500"><span>Premium: <%= formatCurrency(t.premActual) %> / <%= formatCurrency(t.premTarget) %> (<%= t.premPct %>%)</span><span>Calls: <%= t.callsActual %> / <%= t.callsTarget %></span></div>
+        </div>
+      <% }) %>
+    </div>
+  </div>
+</div>
+
+<!-- Upcoming Policy Renewals & Pending Premium Payments -->
+<div class="grid grid-cols-1 xl:grid-cols-2 gap-6 mb-6">
+  <div class="card">
+    <div class="card-header"><h2 class="text-sm font-semibold">Upcoming Policy Renewals (30 Days)</h2><a href="/renewals" class="text-xs text-brand-600 hover:underline">Manage Renewals</a></div>
+    <div class="table-wrap"><table class="data-table"><thead><tr><th>Policy #</th><th>Customer</th><th>Due Date</th><th>Amount</th></tr></thead><tbody>
+      <% if (!upcomingRenewals30.length) { %><tr><td colspan="4" class="text-center text-slate-400 py-5">No renewals due in the next 30 days.</td></tr><% } %>
+      <% upcomingRenewals30.forEach((r) => { %>
+        <tr>
+          <td><a href="/policies/<%= r.policy_id %>" class="font-mono text-xs text-brand-600 hover:underline"><%= r.policy ? r.policy.policy_number : '-' %></a></td>
+          <td class="text-xs"><%= r.policy && r.policy.customer ? r.policy.customer.full_name : '-' %></td>
+          <td class="text-xs whitespace-nowrap"><%= r.due_date %></td>
+          <td class="text-xs font-semibold"><%= formatCurrency(r.renewal_amount) %></td>
+        </tr>
+      <% }) %>
+    </tbody></table></div>
+  </div>
+
+  <div class="card">
+    <div class="card-header"><h2 class="text-sm font-semibold">Pending &amp; Overdue Premiums</h2><a href="/premiums" class="text-xs text-brand-600 hover:underline">Manage Premiums</a></div>
+    <div class="table-wrap"><table class="data-table"><thead><tr><th>Policy #</th><th>Customer</th><th>Due Date</th><th>Amount</th><th>Status</th></tr></thead><tbody>
+      <% if (!pendingPremiumsList.length) { %><tr><td colspan="5" class="text-center text-slate-400 py-5">No pending or overdue premiums.</td></tr><% } %>
+      <% pendingPremiumsList.forEach((pm) => { %>
+        <tr>
+          <td><a href="/policies/<%= pm.policy_id %>" class="font-mono text-xs text-brand-600 hover:underline"><%= pm.policy ? pm.policy.policy_number : '-' %></a></td>
+          <td class="text-xs"><%= pm.customer ? pm.customer.full_name : '-' %></td>
+          <td class="text-xs whitespace-nowrap"><%= pm.due_date %></td>
+          <td class="text-xs font-semibold"><%= formatCurrency(pm.amount) %></td>
+          <td><span class="badge <%= pm.status === 'overdue' ? 'badge-rose' : 'badge-amber' %> capitalize text-[10px]"><%= pm.status.replace('_',' ') %></span></td>
+        </tr>
+      <% }) %>
+    </tbody></table></div>
+  </div>
+</div>
+
+<!-- Live Feeds -->
+<div class="grid grid-cols-1 xl:grid-cols-2 gap-6 mb-6">
+  <div class="card">
+    <div class="card-header">
+      <h2 class="text-sm font-semibold">Latest Leads</h2>
+      <a href="/leads" class="text-xs text-brand-600 font-medium hover:underline">View all</a>
+    </div>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead><tr><th>Lead</th><th>Phone</th><th>Status</th><th>Assignee</th></tr></thead>
+        <tbody>
+          <% if (!latestLeads.length) { %>
+            <tr><td colspan="4" class="text-center text-slate-400 py-6">No leads yet.</td></tr>
+          <% } %>
+          <% latestLeads.forEach((l) => { %>
+            <tr>
+              <td><a href="/leads/<%= l.id %>" class="font-medium text-brand-600 hover:underline"><%= l.full_name %></a></td>
+              <td class="text-xs"><%= l.phone %></td>
+              <td><span class="badge badge-indigo"><%= l.status ? l.status.name : '-' %></span></td>
+              <td class="text-xs"><%= l.assignee ? l.assignee.full_name : 'Unassigned' %></td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <h2 class="text-sm font-semibold">Upcoming Follow-ups</h2>
+      <a href="/follow-ups" class="text-xs text-brand-600 font-medium hover:underline">View all</a>
+    </div>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead><tr><th>Title</th><th>Contact</th><th>Scheduled</th><th>Status</th></tr></thead>
+        <tbody>
+          <% if (!upcomingFollowUps.length) { %>
+            <tr><td colspan="4" class="text-center text-slate-400 py-6">No upcoming follow-ups.</td></tr>
+          <% } %>
+          <% upcomingFollowUps.forEach((f) => { %>
+            <tr>
+              <td class="font-medium"><%= f.title %></td>
+              <td class="text-xs"><%= f.lead ? f.lead.full_name : (f.customer ? f.customer.full_name : '-') %></td>
+              <td class="text-xs"><%= formatDateTime(f.scheduled_at) %></td>
+              <td><span class="badge <%= f.status === 'overdue' ? 'badge-rose' : 'badge-amber' %>"><%= f.status %></span></td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<div class="grid grid-cols-1 xl:grid-cols-2 gap-6">
+  <div class="card">
+    <div class="card-header">
+      <h2 class="text-sm font-semibold">Recent Sales</h2>
+      <a href="/sales" class="text-xs text-brand-600 font-medium hover:underline">View all</a>
+    </div>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead><tr><th>Sale ID</th><th>Customer</th><th>Amount</th><th>Status</th></tr></thead>
+        <tbody>
+          <% if (!recentSales.length) { %>
+            <tr><td colspan="4" class="text-center text-slate-400 py-6">No sales recorded yet.</td></tr>
+          <% } %>
+          <% recentSales.forEach((s) => { %>
+            <tr>
+              <td class="font-mono text-xs"><%= s.sale_code %></td>
+              <td><%= s.customer ? s.customer.full_name : '-' %></td>
+              <td class="font-semibold"><%= formatCurrency(s.final_amount) %></td>
+              <td><span class="badge <%= s.payment_status === 'paid' ? 'badge-emerald' : s.payment_status === 'partial' ? 'badge-sky' : 'badge-amber' %>"><%= s.payment_status %></span></td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header"><h2 class="text-sm font-semibold">Recent Activities</h2></div>
+    <div class="card-body divide-y divide-slate-100 dark:divide-slate-800 max-h-80 overflow-y-auto">
+      <% if (!recentActivities.length) { %>
+        <div class="text-center text-slate-400 text-xs py-6">No recent activity.</div>
+      <% } %>
+      <% recentActivities.forEach((a) => { %>
+        <div class="py-2.5 flex items-start justify-between gap-3">
+          <div class="text-xs">
+            <span class="font-semibold text-slate-800 dark:text-slate-200"><%= a.user ? a.user.full_name : 'System' %></span>
+            <span class="text-slate-600 dark:text-slate-400"> — <%= a.description %></span>
+          </div>
+          <span class="text-[11px] text-slate-400 whitespace-nowrap"><%= formatDateTime(a.created_at) %></span>
+        </div>
+      <% }) %>
+    </div>
+  </div>
+</div>
+
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    const charts = <%- JSON.stringify(charts) %>;
+    if (!window.Chart) return;
+    const isDark = document.documentElement.classList.contains('dark');
+    const gridColor = isDark ? 'rgba(148,163,184,0.12)' : 'rgba(148,163,184,0.2)';
+    const textColor = isDark ? '#cbd5e1' : '#475569';
+    Chart.defaults.color = textColor;
+    const palette = ['#4f46e5', '#0ea5e9', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#ec4899', '#64748b'];
+
+    new Chart(document.getElementById('chartMonthlyRevenue'), {
+      type: 'line',
+      data: {
+        labels: charts.monthlyRevenue.labels,
+        datasets: [{ label: 'Revenue', data: charts.monthlyRevenue.data, borderColor: '#4f46e5', backgroundColor: 'rgba(79,70,229,0.1)', fill: true, tension: 0.35 }]
+      },
+      options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true, grid: { color: gridColor } }, x: { grid: { display: false } } } }
+    });
+
+    new Chart(document.getElementById('chartWeeklySales'), {
+      type: 'bar',
+      data: {
+        labels: charts.weeklySales.labels,
+        datasets: [{ label: 'Sales Count', data: charts.weeklySales.data, backgroundColor: '#10b981', borderRadius: 6 }]
+      },
+      options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true, ticks: { precision: 0 }, grid: { color: gridColor } }, x: { grid: { display: false } } } }
+    });
+
+    new Chart(document.getElementById('chartLeadConversion'), {
+      type: 'doughnut',
+      data: {
+        labels: charts.leadConversion.labels,
+        datasets: [{ data: charts.leadConversion.data, backgroundColor: charts.leadConversion.colors.length ? charts.leadConversion.colors : palette }]
+      },
+      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { boxWidth: 10 } } } }
+    });
+
+    new Chart(document.getElementById('chartLeadSources'), {
+      type: 'bar',
+      data: {
+        labels: charts.leadSources.labels,
+        datasets: [{ label: 'Leads', data: charts.leadSources.data, backgroundColor: '#0ea5e9', borderRadius: 5 }]
+      },
+      options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { beginAtZero: true, ticks: { precision: 0 }, grid: { color: gridColor } } } }
+    });
+
+    new Chart(document.getElementById('chartFollowUps'), {
+      type: 'pie',
+      data: {
+        labels: charts.followUpCompletion.labels,
+        datasets: [{ data: charts.followUpCompletion.data, backgroundColor: ['#f59e0b', '#10b981', '#ef4444', '#64748b'] }]
+      },
+      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { boxWidth: 10 } } } }
+    });
+
+    new Chart(document.getElementById('chartEmployeePerf'), {
+      type: 'bar',
+      data: {
+        labels: charts.employeePerformance.labels,
+        datasets: [
+          { label: 'Total Leads', data: charts.employeePerformance.leads, backgroundColor: '#94a3b8', borderRadius: 4 },
+          { label: 'Converted', data: charts.employeePerformance.converted, backgroundColor: '#4f46e5', borderRadius: 4 },
+        ]
+      },
+      options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true, ticks: { precision: 0 }, grid: { color: gridColor } } } }
+    });
+
+    new Chart(document.getElementById('chartDailyCalls'), {
+      type: 'bar',
+      data: {
+        labels: charts.dailyCalls.labels,
+        datasets: [
+          { label: 'Total Calls', data: charts.dailyCalls.total, backgroundColor: '#0ea5e9', borderRadius: 4 },
+          { label: 'Connected', data: charts.dailyCalls.connected, backgroundColor: '#10b981', borderRadius: 4 },
+        ]
+      },
+      options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true, ticks: { precision: 0 }, grid: { color: gridColor } } } }
+    });
+  });
+</script>

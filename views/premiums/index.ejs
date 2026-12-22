@@ -1,0 +1,90 @@
+<div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-5">
+  <div class="stat-card"><div><div class="text-xs text-slate-500">Total Collected</div><div class="text-2xl font-bold mt-1 text-emerald-600"><%= formatCurrency(totals.collected) %></div></div></div>
+  <div class="stat-card"><div><div class="text-xs text-slate-500">Pending Premium</div><div class="text-2xl font-bold mt-1 text-amber-600"><%= formatCurrency(totals.pending) %></div></div></div>
+  <div class="stat-card"><div><div class="text-xs text-slate-500">Overdue Premium</div><div class="text-2xl font-bold mt-1 text-rose-600"><%= formatCurrency(totals.overdue) %></div></div></div>
+</div>
+
+<div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+  <div class="flex gap-2">
+    <% if (hasPermission('premiums.manage')) { %>
+      <button onclick="openModal('modal-new-premium')" class="btn-primary btn-sm"><i data-lucide="plus" class="w-4 h-4"></i> Record Premium</button>
+    <% } %>
+    <a href="/premiums" class="btn-sm <%= !filters.status ? 'btn-primary' : 'btn-secondary' %>">All</a>
+    <a href="/premiums?status=pending" class="btn-sm <%= filters.status === 'pending' ? 'btn-primary' : 'btn-secondary' %>">Pending</a>
+    <a href="/premiums?status=overdue" class="btn-sm <%= filters.status === 'overdue' ? 'btn-danger' : 'btn-secondary' %>">Overdue</a>
+    <a href="/premiums?status=paid" class="btn-sm <%= filters.status === 'paid' ? 'btn-primary' : 'btn-secondary' %>">Paid</a>
+  </div>
+  <a href="/premiums/export?format=xlsx" class="btn-secondary btn-sm">Export Excel</a>
+</div>
+
+<div class="card">
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead><tr><th>Code</th><th>Policy / Customer</th><th>Amount</th><th>Paid</th><th>Due Date</th><th>Mode / Ref</th><th>Status</th><th>Action</th></tr></thead>
+      <tbody>
+        <% if (!payments.length) { %><tr><td colspan="8" class="text-center text-slate-400 py-10">No premium payments found.</td></tr><% } %>
+        <% payments.forEach((pm) => { %>
+          <tr>
+            <td class="font-mono text-xs"><%= pm.payment_code %></td>
+            <td class="text-xs"><a href="/policies/<%= pm.policy_id %>" class="font-mono font-semibold text-brand-600 hover:underline"><%= pm.policy ? pm.policy.policy_number : '-' %></a><div class="text-slate-400"><%= pm.customer ? pm.customer.full_name : '-' %></div></td>
+            <td class="text-xs font-medium"><%= formatCurrency(pm.amount) %></td>
+            <td class="text-xs font-semibold text-emerald-600"><%= formatCurrency(pm.paid_amount) %></td>
+            <td class="text-xs whitespace-nowrap"><%= formatDate(pm.due_date) %></td>
+            <td class="text-xs"><%= pm.payment_mode || '-' %><div class="font-mono text-[10px] text-slate-400"><%= pm.transaction_ref || '' %></div></td>
+            <td><span class="badge <%= pm.status === 'paid' ? 'badge-emerald' : pm.status === 'overdue' ? 'badge-rose' : pm.status === 'partially_paid' ? 'badge-sky' : 'badge-amber' %> capitalize"><%= pm.status.replace('_',' ') %></span></td>
+            <td>
+              <% if (pm.status !== 'paid' && hasPermission('premiums.manage')) { %>
+                <button onclick="openConfirmPayment('<%= pm.id %>', '<%= pm.amount %>')" class="btn-primary btn-sm">Confirm Paid</button>
+              <% } else { %>-<% } %>
+            </td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Add Premium Modal -->
+<div id="modal-new-premium" class="hidden fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
+  <div class="card w-full max-w-lg">
+    <div class="card-header"><h3 class="font-semibold text-sm">Record Premium Schedule / Payment</h3><button onclick="closeModal('modal-new-premium')" class="text-slate-400">✕</button></div>
+    <form method="POST" action="/premiums" class="card-body space-y-3">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+      <div><label class="form-label">Policy *</label><select name="policy_id" required class="form-select"><% policies.forEach((p) => { %><option value="<%= p.id %>"><%= p.policy_number %> — <%= p.customer ? p.customer.full_name : '' %> (<%= p.premium_amount %>)</option><% }) %></select></div>
+      <div class="grid grid-cols-2 gap-3">
+        <div><label class="form-label">Premium Amount *</label><input name="amount" type="number" step="0.01" required class="form-input" /></div>
+        <div><label class="form-label">Paid Amount</label><input name="paid_amount" type="number" step="0.01" value="0" class="form-input" /></div>
+        <div><label class="form-label">Due Date *</label><input name="due_date" type="date" required value="<%= new Date().toISOString().slice(0,10) %>" class="form-input" /></div>
+        <div><label class="form-label">Payment Date (if paid)</label><input name="payment_date" type="date" class="form-input" /></div>
+        <div><label class="form-label">Payment Mode</label><select name="payment_mode" class="form-select"><option value="">-</option><option value="UPI">UPI</option><option value="NEFT/RTGS">NEFT/RTGS</option><option value="Cheque">Cheque</option><option value="Card">Card</option><option value="Cash">Cash</option></select></div>
+        <div><label class="form-label">Status</label><select name="status" class="form-select"><option value="pending">Pending</option><option value="partially_paid">Partially Paid</option><option value="paid">Paid</option><option value="overdue">Overdue</option></select></div>
+      </div>
+      <div><label class="form-label">Transaction Reference</label><input name="transaction_ref" class="form-input" /></div>
+      <div><label class="form-label">Remarks</label><input name="remarks" class="form-input" /></div>
+      <div class="flex justify-end gap-2"><button type="button" onclick="closeModal('modal-new-premium')" class="btn-secondary">Cancel</button><button class="btn-primary">Save</button></div>
+    </form>
+  </div>
+</div>
+
+<!-- Confirm Payment Modal -->
+<div id="modal-confirm-pm" class="hidden fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
+  <div class="card w-full max-w-md">
+    <div class="card-header"><h3 class="font-semibold text-sm">Verify &amp; Confirm Payment</h3><button onclick="closeModal('modal-confirm-pm')" class="text-slate-400">✕</button></div>
+    <form id="form-confirm-pm" method="POST" action="" class="card-body space-y-3">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+      <div><label class="form-label">Paid Amount *</label><input id="confirm-amt" name="paid_amount" type="number" step="0.01" required class="form-input" /></div>
+      <div><label class="form-label">Payment Mode *</label><select name="payment_mode" required class="form-select"><option value="UPI">UPI</option><option value="NEFT/RTGS">NEFT/RTGS</option><option value="Cheque">Cheque</option><option value="Card">Card</option><option value="Cash">Cash</option></select></div>
+      <div><label class="form-label">Transaction / Receipt Reference *</label><input name="transaction_ref" required class="form-input" /></div>
+      <div><label class="form-label">Payment Date</label><input name="payment_date" type="date" value="<%= new Date().toISOString().slice(0,10) %>" class="form-input" /></div>
+      <div class="flex justify-end gap-2"><button type="button" onclick="closeModal('modal-confirm-pm')" class="btn-secondary">Cancel</button><button class="btn-primary">Verify Payment</button></div>
+    </form>
+  </div>
+</div>
+
+<script>
+  function openConfirmPayment(id, amount) {
+    document.getElementById('form-confirm-pm').action = '/premiums/' + id + '/confirm';
+    document.getElementById('confirm-amt').value = amount;
+    openModal('modal-confirm-pm');
+  }
+</script>

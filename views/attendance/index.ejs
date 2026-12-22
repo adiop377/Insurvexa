@@ -1,0 +1,66 @@
+<!-- Check-In / Check-Out Panel -->
+<div class="card p-5 mb-6 flex flex-wrap items-center justify-between gap-4">
+  <div>
+    <h2 class="text-base font-semibold">Today's Attendance (<%= todayStr %>)</h2>
+    <p class="text-xs text-slate-500 mt-1">
+      <% if (myToday && myToday.check_in_at) { %>
+        Checked in at <strong><%= formatDateTime(myToday.check_in_at) %></strong>
+        <% if (myToday.check_out_at) { %> &bull; Checked out at <strong><%= formatDateTime(myToday.check_out_at) %></strong> (<%= Math.floor((myToday.duration_minutes || 0)/60) %>h <%= (myToday.duration_minutes || 0)%60 %>m)<% } %>
+      <% } else { %>
+        You have not checked in yet today.
+      <% } %>
+    </p>
+  </div>
+  <div class="flex gap-2">
+    <% if (!myToday || !myToday.check_in_at) { %>
+      <form method="POST" action="/attendance/check-in"><input type="hidden" name="_csrf" value="<%= csrfToken %>" /><button class="btn-primary"><i data-lucide="log-in" class="w-4 h-4"></i> Check In</button></form>
+    <% } else if (!myToday.check_out_at) { %>
+      <form method="POST" action="/attendance/check-out"><input type="hidden" name="_csrf" value="<%= csrfToken %>" /><button class="btn-danger"><i data-lucide="log-out" class="w-4 h-4"></i> Check Out</button></form>
+    <% } else { %>
+      <span class="badge badge-emerald px-3 py-2">Day Completed</span>
+    <% } %>
+  </div>
+</div>
+
+<!-- Daily Work Summary -->
+<div class="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-3 mb-6">
+  <div class="stat-card"><div><div class="text-[11px] text-slate-500">Total Calls</div><div class="text-xl font-bold mt-1"><%= summary.dailyCalls %></div></div></div>
+  <div class="stat-card"><div><div class="text-[11px] text-slate-500">Connected</div><div class="text-xl font-bold mt-1 text-emerald-600"><%= summary.connectedCalls %></div></div></div>
+  <div class="stat-card"><div><div class="text-[11px] text-slate-500">New Leads</div><div class="text-xl font-bold mt-1 text-sky-600"><%= summary.newLeads %></div></div></div>
+  <div class="stat-card"><div><div class="text-[11px] text-slate-500">F/U Completed</div><div class="text-xl font-bold mt-1 text-emerald-600"><%= summary.fuCompleted %></div></div></div>
+  <div class="stat-card"><div><div class="text-[11px] text-slate-500">F/U Pending</div><div class="text-xl font-bold mt-1 text-amber-600"><%= summary.fuPending %></div></div></div>
+  <div class="stat-card"><div><div class="text-[11px] text-slate-500">Policies Sold</div><div class="text-xl font-bold mt-1 text-indigo-600"><%= summary.policiesSold %></div></div></div>
+  <div class="stat-card"><div><div class="text-[11px] text-slate-500">Sales Today</div><div class="text-lg font-bold mt-1"><%= formatCurrency(summary.salesAmount) %></div></div></div>
+</div>
+
+<% if (['org_admin', 'manager', 'super_admin'].includes(userRole)) { %>
+  <form method="POST" action="/attendance/manual" class="card p-4 mb-5 flex flex-wrap gap-3 items-end">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+    <div><label class="form-label">Employee</label><select name="user_id" class="form-select text-xs py-1.5"><% employees.forEach((e) => { %><option value="<%= e.id %>"><%= e.full_name %></option><% }) %></select></div>
+    <div><label class="form-label">Date</label><input type="date" name="attendance_date" value="<%= todayStr %>" class="form-input text-xs py-1.5" /></div>
+    <div><label class="form-label">Status</label><select name="status" class="form-select text-xs py-1.5"><option value="present">Present</option><option value="half_day">Half Day</option><option value="absent">Absent</option><option value="leave">Leave</option></select></div>
+    <button class="btn-secondary btn-sm">Mark Attendance</button>
+  </form>
+<% } %>
+
+<div class="card">
+  <div class="card-header"><h2 class="text-sm font-semibold">Attendance History</h2></div>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead><tr><th>Employee</th><th>Date</th><th>Check In</th><th>Check Out</th><th>Duration</th><th>Status</th></tr></thead>
+      <tbody>
+        <% if (!records.length) { %><tr><td colspan="6" class="text-center text-slate-400 py-8">No attendance records yet.</td></tr><% } %>
+        <% records.forEach((r) => { %>
+          <tr>
+            <td class="text-xs font-medium"><%= r.user ? r.user.full_name : '-' %></td>
+            <td class="text-xs"><%= r.attendance_date %></td>
+            <td class="text-xs"><%= r.check_in_at ? formatDateTime(r.check_in_at) : '-' %></td>
+            <td class="text-xs"><%= r.check_out_at ? formatDateTime(r.check_out_at) : '-' %></td>
+            <td class="text-xs"><%= Math.floor((r.duration_minutes || 0)/60) %>h <%= (r.duration_minutes || 0)%60 %>m</td>
+            <td><span class="badge <%= r.status === 'present' ? 'badge-emerald' : r.status === 'half_day' ? 'badge-amber' : 'badge-rose' %> capitalize"><%= r.status.replace('_',' ') %></span></td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  </div>
+</div>

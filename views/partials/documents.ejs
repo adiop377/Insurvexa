@@ -1,0 +1,78 @@
+<div class="card">
+  <div class="card-header">
+    <h3 class="text-sm font-semibold">Documents (<%= documents.length %>)</h3>
+    <span class="text-[11px] text-slate-400">Private encrypted-access storage</span>
+  </div>
+  <div class="card-body space-y-4">
+    <% if (hasPermission('documents.upload')) { %>
+      <form method="POST" action="/documents?_csrf=<%= csrfToken %>" enctype="multipart/form-data" class="grid grid-cols-1 sm:grid-cols-4 gap-2 items-end p-3 rounded-lg bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-700">
+        <input type="hidden" name="entity_type" value="<%= entityType %>" />
+        <input type="hidden" name="entity_id" value="<%= entityId %>" />
+        <div>
+          <label class="form-label">Type</label>
+          <select name="doc_type" class="form-select text-xs py-1.5">
+            <option value="pan">PAN Card</option>
+            <option value="aadhaar">Aadhaar Card</option>
+            <option value="address_proof">Address Proof</option>
+            <option value="photo">Photograph</option>
+            <option value="policy_doc">Policy Document</option>
+            <option value="receipt">Payment Receipt</option>
+            <option value="claim_doc">Claim Document</option>
+            <option value="other">Other</option>
+          </select>
+        </div>
+        <div>
+          <label class="form-label">Title</label>
+          <input name="title" placeholder="e.g. PAN Front" class="form-input text-xs py-1.5" />
+        </div>
+        <div>
+          <label class="form-label">File (PDF/Img/Doc)</label>
+          <input name="file" type="file" required accept=".pdf,.png,.jpg,.jpeg,.webp,.doc,.docx" class="form-input text-xs py-1" />
+        </div>
+        <button type="submit" class="btn-primary btn-sm">Upload</button>
+      </form>
+    <% } %>
+
+    <% if (!documents.length) { %>
+      <div class="text-xs text-slate-400 py-4 text-center">No documents uploaded yet.</div>
+    <% } else { %>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead><tr><th>Document</th><th>Type</th><th>Status</th><th>Uploaded</th><th>Actions</th></tr></thead>
+          <tbody>
+            <% documents.forEach((doc) => { %>
+              <tr>
+                <td class="text-xs">
+                  <div class="font-semibold"><%= doc.title %></div>
+                  <div class="text-[11px] text-slate-400"><%= doc.original_name %> (<%= Math.round((doc.size_bytes || 0) / 1024) %> KB)</div>
+                </td>
+                <td><span class="badge badge-slate capitalize text-[10px]"><%= doc.doc_type.replace('_', ' ') %></span></td>
+                <td><span class="badge <%= doc.verification_status === 'verified' ? 'badge-emerald' : doc.verification_status === 'rejected' ? 'badge-rose' : 'badge-amber' %> capitalize text-[10px]"><%= doc.verification_status %></span></td>
+                <td class="text-[11px] text-slate-400"><%= new Date(doc.created_at).toLocaleDateString('en-IN') %></td>
+                <td>
+                  <div class="flex flex-wrap gap-1.5">
+                    <a href="/documents/<%= doc.id %>/view" target="_blank" class="btn-secondary btn-sm">View</a>
+                    <a href="/documents/<%= doc.id %>/download" class="btn-secondary btn-sm">Download</a>
+                    <% if (hasPermission('documents.verify') && doc.verification_status !== 'verified') { %>
+                      <form method="POST" action="/documents/<%= doc.id %>/verify">
+                        <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+                        <input type="hidden" name="verification_status" value="verified" />
+                        <button class="btn-primary btn-sm">Verify</button>
+                      </form>
+                    <% } %>
+                    <% if (hasPermission('documents.delete')) { %>
+                      <form method="POST" action="/documents/<%= doc.id %>/delete" onsubmit="return confirm('Delete this document permanently?')">
+                        <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+                        <button class="btn-danger btn-sm">Delete</button>
+                      </form>
+                    <% } %>
+                  </div>
+                </td>
+              </tr>
+            <% }) %>
+          </tbody>
+        </table>
+      </div>
+    <% } %>
+  </div>
+</div>

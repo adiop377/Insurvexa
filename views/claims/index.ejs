@@ -1,0 +1,56 @@
+<div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+  <div class="flex items-center gap-3">
+    <% if (hasPermission('claims.manage')) { %>
+      <button onclick="openModal('modal-new-claim')" class="btn-primary btn-sm"><i data-lucide="plus" class="w-4 h-4"></i> Register Claim</button>
+    <% } %>
+    <span class="badge badge-amber"><%= pendingCount %> Pending Claim(s)</span>
+  </div>
+  <div class="flex flex-wrap gap-1.5">
+    <a href="/claims" class="btn-sm <%= !filters.status ? 'btn-primary' : 'btn-secondary' %>">All</a>
+    <% statuses.forEach((s) => { %>
+      <a href="/claims?status=<%= s %>" class="btn-sm capitalize <%= filters.status === s ? 'btn-primary' : 'btn-secondary' %>"><%= s.replace('_',' ') %></a>
+    <% }) %>
+  </div>
+</div>
+
+<div class="card">
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead><tr><th>Claim Ref</th><th>Customer</th><th>Policy #</th><th>Type</th><th>Amount</th><th>Submitted</th><th>Status</th><th>Action</th></tr></thead>
+      <tbody>
+        <% if (!claims.length) { %><tr><td colspan="8" class="text-center text-slate-400 py-10">No claims registered yet.</td></tr><% } %>
+        <% claims.forEach((c) => { %>
+          <tr>
+            <td><a href="/claims/<%= c.id %>" class="font-mono text-xs font-semibold text-brand-600 hover:underline"><%= c.claim_ref %></a></td>
+            <td class="text-xs"><%= c.customer ? c.customer.full_name : '-' %></td>
+            <td class="font-mono text-xs"><% if (c.policy) { %><a href="/policies/<%= c.policy.id %>" class="hover:underline"><%= c.policy.policy_number %></a><% } else { %>-<% } %></td>
+            <td class="text-xs"><%= c.claim_type %></td>
+            <td class="text-xs font-semibold"><%= formatCurrency(c.claim_amount) %></td>
+            <td class="text-xs"><%= formatDate(c.submitted_date) %></td>
+            <td><span class="badge <%= c.status === 'settled' || c.status === 'approved' ? 'badge-emerald' : c.status === 'rejected' ? 'badge-rose' : 'badge-amber' %> capitalize"><%= c.status.replace('_',' ') %></span></td>
+            <td><a href="/claims/<%= c.id %>" class="btn-secondary btn-sm">View</a></td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div id="modal-new-claim" class="hidden fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
+  <div class="card w-full max-w-lg">
+    <div class="card-header"><h3 class="font-semibold text-sm">Register Insurance Claim</h3><button onclick="closeModal('modal-new-claim')" class="text-slate-400">✕</button></div>
+    <form method="POST" action="/claims" class="card-body space-y-3">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+      <div><label class="form-label">Policy *</label><select name="policy_id" required class="form-select"><% policies.forEach((p) => { %><option value="<%= p.id %>"><%= p.policy_number %> — <%= p.customer ? p.customer.full_name : '' %></option><% }) %></select></div>
+      <div class="grid grid-cols-2 gap-3">
+        <div><label class="form-label">Claim Ref (auto if blank)</label><input name="claim_ref" class="form-input" /></div>
+        <div><label class="form-label">Claim Type *</label><select name="claim_type" class="form-select"><option value="Cashless Hospitalization">Cashless Hospitalization</option><option value="Reimbursement">Reimbursement</option><option value="Death Claim">Death Claim</option><option value="Motor Accident">Motor Accident</option><option value="Maturity">Maturity</option><option value="Other">Other</option></select></div>
+        <div><label class="form-label">Claim Amount *</label><input name="claim_amount" type="number" step="0.01" required class="form-input" /></div>
+        <div><label class="form-label">Submitted Date *</label><input name="submitted_date" type="date" value="<%= new Date().toISOString().slice(0,10) %>" class="form-input" /></div>
+      </div>
+      <div><label class="form-label">Assigned Employee</label><select name="assigned_to" class="form-select"><% employees.forEach((e) => { %><option value="<%= e.id %>" <%= e.id === currentUser.id ? 'selected' : '' %>><%= e.full_name %></option><% }) %></select></div>
+      <div><label class="form-label">Description</label><textarea name="description" rows="2" class="form-input"></textarea></div>
+      <div class="flex justify-end gap-2"><button type="button" onclick="closeModal('modal-new-claim')" class="btn-secondary">Cancel</button><button class="btn-primary">Register Claim</button></div>
+    </form>
+  </div>
+</div>

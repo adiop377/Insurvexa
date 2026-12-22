@@ -1,0 +1,60 @@
+<div class="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-3 mb-6">
+  <div class="stat-card"><div><div class="text-[11px] text-slate-500">Assigned Leads</div><div class="text-xl font-bold mt-1"><%= perf.totalLeads %></div></div></div>
+  <div class="stat-card"><div><div class="text-[11px] text-slate-500">Converted</div><div class="text-xl font-bold mt-1 text-emerald-600"><%= perf.convertedLeads %></div></div></div>
+  <div class="stat-card"><div><div class="text-[11px] text-slate-500">Conv %</div><div class="text-xl font-bold mt-1 text-indigo-600"><%= perf.conversionRate %>%</div></div></div>
+  <div class="stat-card"><div><div class="text-[11px] text-slate-500">Total Calls</div><div class="text-xl font-bold mt-1"><%= perf.totalCalls %></div></div></div>
+  <div class="stat-card"><div><div class="text-[11px] text-slate-500">Connected</div><div class="text-xl font-bold mt-1 text-emerald-600"><%= perf.connectedCalls %></div></div></div>
+  <div class="stat-card"><div><div class="text-[11px] text-slate-500">Pending F/U</div><div class="text-xl font-bold mt-1 text-amber-600"><%= perf.pendingFollowUps %></div></div></div>
+  <div class="stat-card"><div><div class="text-[11px] text-slate-500">Revenue</div><div class="text-lg font-bold mt-1"><%= formatCurrency(perf.revenue) %></div></div></div>
+</div>
+
+<!-- Advisor KPIs -->
+<div class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
+  <div class="stat-card"><div><div class="text-[11px] text-slate-500">Policies Sold</div><div class="text-xl font-bold mt-1 text-indigo-600"><%= perf.policiesSold %></div></div></div>
+  <div class="stat-card"><div><div class="text-[11px] text-slate-500">Total Premium Generated</div><div class="text-lg font-bold mt-1 text-emerald-600"><%= formatCurrency(perf.totalPremium) %></div></div></div>
+  <div class="stat-card"><div><div class="text-[11px] text-slate-500">Commission Earned</div><div class="text-lg font-bold mt-1 text-sky-600"><%= formatCurrency(perf.commissionEarned) %></div></div></div>
+  <div class="stat-card"><div><div class="text-[11px] text-slate-500">Advisors Recruited</div><div class="text-xl font-bold mt-1"><%= perf.recruitedCount %></div></div></div>
+</div>
+
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+  <div class="card">
+    <div class="card-header"><h3 class="text-sm font-semibold">Edit Employee</h3></div>
+    <form method="POST" action="/employees/<%= employee.id %>/update" class="card-body space-y-3">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+      <div><label class="form-label">Full Name</label><input name="full_name" value="<%= employee.full_name %>" class="form-input text-xs" /></div>
+      <div><label class="form-label">Phone</label><input name="phone" value="<%= employee.phone || '' %>" class="form-input text-xs" /></div>
+      <div><label class="form-label">Department</label><input name="department" value="<%= employee.department || '' %>" class="form-input text-xs" /></div>
+      <div><label class="form-label">Designation</label><input name="designation" value="<%= employee.designation || '' %>" class="form-input text-xs" /></div>
+      <div><label class="form-label">Role</label><select name="role_id" class="form-select text-xs"><% roles.forEach((r) => { %><option value="<%= r.id %>" <%= employee.role_id === r.id ? 'selected' : '' %>><%= r.name %></option><% }) %></select></div>
+      <div><label class="form-label">Manager</label><select name="manager_id" class="form-select text-xs"><option value="">None</option><% managers.forEach((m) => { %><option value="<%= m.id %>" <%= employee.manager_id === m.id ? 'selected' : '' %>><%= m.full_name %></option><% }) %></select></div>
+      <div class="grid grid-cols-2 gap-2">
+        <div><label class="form-label">Advisor Code</label><input name="advisor_code" value="<%= employee.advisor_code || '' %>" placeholder="ADV-001" class="form-input text-xs" /></div>
+        <div><label class="form-label">Advisor Status</label><select name="advisor_status" class="form-select text-xs"><option value="active" <%= employee.advisor_status === 'active' ? 'selected' : '' %>>Active</option><option value="onboarding" <%= employee.advisor_status === 'onboarding' ? 'selected' : '' %>>Onboarding</option><option value="inactive" <%= employee.advisor_status === 'inactive' ? 'selected' : '' %>>Inactive</option></select></div>
+        <div><label class="form-label">Monthly Sales Target</label><input name="monthly_sales_target" type="number" step="0.01" value="<%= employee.monthly_sales_target || 0 %>" class="form-input text-xs" /></div>
+        <div><label class="form-label">Monthly Premium Target</label><input name="monthly_premium_target" type="number" step="0.01" value="<%= employee.monthly_premium_target || 0 %>" class="form-input text-xs" /></div>
+      </div>
+      <div><label class="form-label">Monthly Calls Target</label><input name="monthly_calls_target" type="number" value="<%= employee.monthly_calls_target || 0 %>" class="form-input text-xs" /></div>
+      <div><label class="form-label">Recruited By</label><select name="recruited_by" class="form-select text-xs"><option value="">Direct</option><% managers.forEach((m) => { %><option value="<%= m.id %>" <%= employee.recruited_by === m.id ? 'selected' : '' %>><%= m.full_name %></option><% }) %></select></div>
+      <% if (hasPermission('employees.manage')) { %><button class="btn-primary btn-sm w-full">Save Changes</button><% } %>
+    </form>
+
+    <% if (hasPermission('employees.manage')) { %>
+      <form method="POST" action="/employees/<%= employee.id %>/reset-password" class="p-5 border-t border-slate-100 dark:border-slate-800 space-y-2">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+        <label class="form-label">Reset Password</label>
+        <input type="password" name="new_password" minlength="8" required placeholder="New password (min 8 chars)" class="form-input text-xs" />
+        <button class="btn-secondary btn-sm w-full">Reset Password</button>
+      </form>
+    <% } %>
+  </div>
+
+  <div class="lg:col-span-2 card">
+    <div class="card-header"><h3 class="text-sm font-semibold">Recent Activity</h3></div>
+    <div class="card-body divide-y divide-slate-100 dark:divide-slate-800 text-xs">
+      <% if (!activities.length) { %><div class="text-slate-400 py-6 text-center">No activity logged yet.</div><% } %>
+      <% activities.forEach((a) => { %>
+        <div class="py-2.5 flex justify-between gap-3"><span><%= a.description %></span><span class="text-slate-400 whitespace-nowrap"><%= formatDate(a.created_at) %></span></div>
+      <% }) %>
+    </div>
+  </div>
+</div>

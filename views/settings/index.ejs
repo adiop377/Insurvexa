@@ -1,0 +1,155 @@
+<!-- Settings Tabs -->
+<div class="flex flex-wrap gap-2 mb-5">
+  <%
+    const tabs = [
+      ['profile', 'Organization'],
+      ['pipeline', 'Statuses & Sources'],
+      ['email', 'Email (SMTP)'],
+      ['whatsapp', 'WhatsApp API'],
+      ['telephony', 'Telephony'],
+      ['roles', 'Roles & Permissions'],
+    ];
+  %>
+  <% tabs.forEach(([key, label]) => { %>
+    <a href="/settings?tab=<%= key %>" class="btn-sm <%= tab === key ? 'btn-primary' : 'btn-secondary' %>"><%= label %></a>
+  <% }) %>
+</div>
+
+<% if (tab === 'profile') { %>
+  <div class="card max-w-3xl">
+    <div class="card-header"><h2 class="text-sm font-semibold">Organization Profile &amp; Branding</h2></div>
+    <form method="POST" action="/settings/profile?_csrf=<%= csrfToken %>" enctype="multipart/form-data" class="card-body space-y-4">
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div><label class="form-label">Company Name *</label><input name="name" value="<%= org.name %>" required class="form-input" /></div>
+        <div><label class="form-label">Industry</label><input name="industry" value="<%= org.industry || '' %>" class="form-input" /></div>
+        <div><label class="form-label">Email</label><input name="email" type="email" value="<%= org.email || '' %>" class="form-input" /></div>
+        <div><label class="form-label">Phone</label><input name="phone" value="<%= org.phone || '' %>" class="form-input" /></div>
+        <div><label class="form-label">Currency</label><select name="currency" class="form-select"><% ['INR','USD','EUR','GBP','AED'].forEach((c) => { %><option value="<%= c %>" <%= org.currency === c ? 'selected' : '' %>><%= c %></option><% }) %></select></div>
+        <div><label class="form-label">Timezone</label><input name="timezone" value="<%= org.timezone %>" class="form-input" /></div>
+        <div><label class="form-label">City</label><input name="city" value="<%= org.city || '' %>" class="form-input" /></div>
+        <div><label class="form-label">State</label><input name="state" value="<%= org.state || '' %>" class="form-input" /></div>
+      </div>
+      <div><label class="form-label">Address</label><textarea name="address" rows="2" class="form-input"><%= org.address || '' %></textarea></div>
+      <div><label class="form-label">Organization Logo (PNG/JPG/WebP, max 2MB)</label><input type="file" name="logo" accept=".png,.jpg,.jpeg,.webp" class="form-input text-xs" /></div>
+      <button class="btn-primary">Save Organization Settings</button>
+    </form>
+  </div>
+<% } else if (tab === 'pipeline') { %>
+  <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+    <div class="card">
+      <div class="card-header"><h2 class="text-sm font-semibold">Lead Statuses</h2></div>
+      <div class="card-body space-y-3">
+        <form method="POST" action="/settings/statuses" class="flex flex-wrap gap-2 items-end">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+          <input name="name" required placeholder="Status name" class="form-input text-xs flex-1" />
+          <input name="color" type="color" value="#6366f1" class="w-10 h-9 rounded border border-slate-300" />
+          <input name="sort_order" type="number" value="8" class="form-input text-xs w-16" />
+          <label class="text-xs flex items-center gap-1"><input type="checkbox" name="is_won" /> Won</label>
+          <label class="text-xs flex items-center gap-1"><input type="checkbox" name="is_lost" /> Lost</label>
+          <button class="btn-primary btn-sm">Add</button>
+        </form>
+        <div class="divide-y divide-slate-100 dark:divide-slate-800">
+          <% statuses.forEach((s) => { %>
+            <div class="py-2 flex items-center justify-between text-xs">
+              <span class="flex items-center gap-2"><span class="w-3 h-3 rounded-full" style="background-color:<%= s.color %>"></span><strong><%= s.name %></strong><% if (s.is_won) { %><span class="badge badge-emerald">Won</span><% } %><% if (s.is_lost) { %><span class="badge badge-rose">Lost</span><% } %></span>
+              <% if (!s.is_default) { %>
+                <form method="POST" action="/settings/statuses/<%= s.id %>/delete"><input type="hidden" name="_csrf" value="<%= csrfToken %>" /><button class="text-rose-500 hover:underline">Remove</button></form>
+              <% } %>
+            </div>
+          <% }) %>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header"><h2 class="text-sm font-semibold">Lead Sources</h2></div>
+      <div class="card-body space-y-3">
+        <form method="POST" action="/settings/sources" class="flex gap-2">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+          <input name="name" required placeholder="Source name (e.g. LinkedIn)" class="form-input text-xs flex-1" />
+          <button class="btn-primary btn-sm">Add</button>
+        </form>
+        <div class="divide-y divide-slate-100 dark:divide-slate-800">
+          <% sources.forEach((s) => { %>
+            <div class="py-2 flex items-center justify-between text-xs">
+              <strong><%= s.name %></strong>
+              <form method="POST" action="/settings/sources/<%= s.id %>/delete"><input type="hidden" name="_csrf" value="<%= csrfToken %>" /><button class="text-rose-500 hover:underline">Remove</button></form>
+            </div>
+          <% }) %>
+        </div>
+      </div>
+    </div>
+  </div>
+<% } else if (tab === 'email') { %>
+  <div class="card max-w-2xl">
+    <div class="card-header"><h2 class="text-sm font-semibold">Organization SMTP Settings (AES-256 Encrypted)</h2></div>
+    <form method="POST" action="/settings/smtp" class="card-body space-y-4">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+      <label class="flex items-center gap-2 text-sm font-medium"><input type="checkbox" name="is_enabled" <%= smtp && smtp.is_enabled ? 'checked' : '' %> /> Enable Custom SMTP</label>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div><label class="form-label">SMTP Host</label><input name="host" value="<%= smtp && smtp.config.host || '' %>" placeholder="smtp.gmail.com" class="form-input" /></div>
+        <div><label class="form-label">Port</label><input name="port" type="number" value="<%= smtp && smtp.config.port || 587 %>" class="form-input" /></div>
+        <div><label class="form-label">SMTP Username</label><input name="user" value="<%= smtp && smtp.config.user || '' %>" class="form-input" /></div>
+        <div><label class="form-label">Password <%= smtp && smtp.hasSecrets ? '(Saved — leave blank to keep)' : '' %></label><input name="password" type="password" class="form-input" /></div>
+        <div><label class="form-label">From Name</label><input name="from_name" value="<%= smtp && smtp.config.from_name || org.name %>" class="form-input" /></div>
+        <div><label class="form-label">From Email</label><input name="from_email" type="email" value="<%= smtp && smtp.config.from_email || '' %>" class="form-input" /></div>
+      </div>
+      <label class="flex items-center gap-2 text-xs"><input type="checkbox" name="secure" <%= smtp && smtp.config.secure ? 'checked' : '' %> /> Use TLS/SSL (port 465)</label>
+      <button class="btn-primary">Save SMTP Settings</button>
+    </form>
+    <form method="POST" action="/settings/smtp/test" class="p-5 border-t border-slate-100 dark:border-slate-800 flex gap-2">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+      <input name="test_email" type="email" value="<%= currentUser.email %>" class="form-input text-xs flex-1" />
+      <button class="btn-secondary btn-sm">Send Test Email</button>
+    </form>
+  </div>
+<% } else if (tab === 'whatsapp') { %>
+  <div class="card max-w-2xl">
+    <div class="card-header"><h2 class="text-sm font-semibold">Official Meta WhatsApp Business Cloud API</h2></div>
+    <form method="POST" action="/settings/whatsapp" class="card-body space-y-4">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+      <label class="flex items-center gap-2 text-sm font-medium"><input type="checkbox" name="is_enabled" <%= whatsapp && whatsapp.is_enabled ? 'checked' : '' %> /> Enable WhatsApp Cloud API</label>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div><label class="form-label">Phone Number ID</label><input name="phone_number_id" value="<%= whatsapp && whatsapp.config.phone_number_id || '' %>" class="form-input" /></div>
+        <div><label class="form-label">Business Account ID</label><input name="business_account_id" value="<%= whatsapp && whatsapp.config.business_account_id || '' %>" class="form-input" /></div>
+        <div class="sm:col-span-2"><label class="form-label">Permanent Access Token <%= whatsapp && whatsapp.hasSecrets ? '(Saved — leave blank to keep)' : '' %></label><input name="access_token" type="password" class="form-input" /></div>
+        <div><label class="form-label">API Version</label><input name="api_version" value="<%= whatsapp && whatsapp.config.api_version || 'v21.0' %>" class="form-input" /></div>
+        <div><label class="form-label">Webhook Verify Token</label><input name="verify_token" type="password" class="form-input" /></div>
+      </div>
+      <div class="text-xs text-slate-500">Webhook callback URL: <code>/api/v1/webhooks/whatsapp</code></div>
+      <button class="btn-primary">Save WhatsApp Settings</button>
+    </form>
+    <form method="POST" action="/settings/whatsapp/test" class="p-5 border-t border-slate-100 dark:border-slate-800">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+      <button class="btn-secondary btn-sm">Test WhatsApp API Connection</button>
+    </form>
+  </div>
+<% } else if (tab === 'telephony') { %>
+  <div class="card max-w-2xl">
+    <div class="card-header"><h2 class="text-sm font-semibold">Telephony &amp; Companion App Integration</h2></div>
+    <form method="POST" action="/settings/telephony" class="card-body space-y-4">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+      <p class="text-xs text-slate-500">Prepare webhook synchronization for Android call-log apps or cloud telephony providers (Exotel, Knowlarity, Twilio). Normal web browsers cannot directly read SIM call history.</p>
+      <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="is_enabled" <%= telephony && telephony.is_enabled ? 'checked' : '' %> /> Enable Webhook Sync</label>
+      <div><label class="form-label">Provider Name</label><input name="provider_name" value="<%= telephony && telephony.config.provider_name || 'custom_webhook' %>" class="form-input" /></div>
+      <div><label class="form-label">API Key / Secret</label><input name="api_key" type="password" class="form-input" /></div>
+      <div class="text-xs text-slate-500">Signed Webhook Endpoint: <code>POST /api/v1/webhooks/telephony</code> (Header: <code>X-Telephony-Signature: sha256=...</code>)</div>
+      <button class="btn-primary">Save Telephony Settings</button>
+    </form>
+  </div>
+<% } else if (tab === 'roles') { %>
+  <div class="card">
+    <div class="card-header"><h2 class="text-sm font-semibold">Role Permission Matrix</h2></div>
+    <div class="card-body space-y-4">
+      <% roles.forEach((r) => { %>
+        <div class="p-4 rounded-lg border border-slate-200 dark:border-slate-800">
+          <div class="font-semibold text-sm"><%= r.name %> <span class="badge badge-slate font-mono ml-1"><%= r.slug %></span></div>
+          <div class="text-xs text-slate-500 mt-0.5 mb-2"><%= r.description %></div>
+          <div class="flex flex-wrap gap-1.5">
+            <% r.permissions.forEach((p) => { %><span class="badge badge-indigo text-[10px]"><%= p.key %></span><% }) %>
+          </div>
+        </div>
+      <% }) %>
+    </div>
+  </div>
+<% } %>

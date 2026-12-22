@@ -1,0 +1,88 @@
+<!-- Integration Status Banners -->
+<div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+  <div class="card p-4 flex items-center justify-between">
+    <div>
+      <div class="text-sm font-semibold">WhatsApp Business Cloud API</div>
+      <div class="text-xs text-slate-500 mt-0.5"><%= waConfigured ? 'Credentials configured & enabled.' : 'Not configured — Click-to-Chat (wa.me) still works without API credentials.' %></div>
+    </div>
+    <span class="badge <%= waConfigured ? 'badge-emerald' : 'badge-amber' %>"><%= waConfigured ? 'Configured' : 'Click-to-Chat Only' %></span>
+  </div>
+  <div class="card p-4 flex items-center justify-between">
+    <div>
+      <div class="text-sm font-semibold">SMTP Email Integration</div>
+      <div class="text-xs text-slate-500 mt-0.5"><%= smtpConfigured ? 'SMTP ready to send emails.' : 'Not configured — configure SMTP under Settings to send emails.' %></div>
+    </div>
+    <span class="badge <%= smtpConfigured ? 'badge-emerald' : 'badge-amber' %>"><%= smtpConfigured ? 'Configured' : 'Not Configured' %></span>
+  </div>
+</div>
+
+<!-- Send Composers -->
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+  <div class="card">
+    <div class="card-header"><h3 class="text-sm font-semibold">Send WhatsApp Message</h3></div>
+    <form method="POST" action="/comms/whatsapp/send" class="card-body space-y-3">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+      <div><label class="form-label">Phone Number (with country code) *</label><input name="phone" required placeholder="+91 9876543210" class="form-input text-xs" /></div>
+      <div class="grid grid-cols-2 gap-3">
+        <div><label class="form-label">Template (optional)</label><select name="template_id" class="form-select text-xs"><option value="">Custom message</option><% waTemplates.forEach((t) => { %><option value="<%= t.id %>"><%= t.name %></option><% }) %></select></div>
+        <div><label class="form-label">Mode</label><select name="mode" class="form-select text-xs"><option value="click_to_chat">Click-to-Chat (Free, wa.me)</option><option value="cloud_api">Cloud API (Requires Meta Token)</option></select></div>
+      </div>
+      <div><label class="form-label">Message</label><textarea name="message" rows="3" placeholder="Pre-filled message or leave blank to use template..." class="form-input text-xs"></textarea></div>
+      <button type="submit" class="btn-primary btn-sm">Open / Send WhatsApp</button>
+    </form>
+  </div>
+
+  <div class="card">
+    <div class="card-header"><h3 class="text-sm font-semibold">Send Email</h3></div>
+    <form method="POST" action="/comms/email/send" class="card-body space-y-3">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+      <div><label class="form-label">Recipient Email *</label><input name="to" type="email" required class="form-input text-xs" /></div>
+      <div><label class="form-label">Subject *</label><input name="subject" required class="form-input text-xs" /></div>
+      <div><label class="form-label">Body *</label><textarea name="body" rows="3" required class="form-input text-xs"></textarea></div>
+      <button type="submit" class="btn-primary btn-sm">Send Email</button>
+    </form>
+  </div>
+</div>
+
+<!-- Communication History -->
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+  <div class="card">
+    <div class="card-header"><h3 class="text-sm font-semibold">WhatsApp History</h3></div>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead><tr><th>Phone</th><th>Channel</th><th>Status</th><th>Date</th></tr></thead>
+        <tbody>
+          <% if (!waMessages.length) { %><tr><td colspan="4" class="text-center text-slate-400 py-6">No WhatsApp messages logged.</td></tr><% } %>
+          <% waMessages.forEach((m) => { %>
+            <tr>
+              <td class="text-xs"><%= m.phone_number %><div class="text-[11px] text-slate-400 truncate max-w-[180px]"><%= m.message_body %></div></td>
+              <td class="text-xs"><%= m.channel %></td>
+              <td><span class="badge <%= ['sent','delivered','read','opened'].includes(m.status) ? 'badge-emerald' : m.status === 'failed' ? 'badge-rose' : 'badge-amber' %>"><%= m.status %></span></td>
+              <td class="text-xs whitespace-nowrap"><%= formatDateTime(m.created_at) %></td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header"><h3 class="text-sm font-semibold">Email History</h3></div>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead><tr><th>To</th><th>Subject</th><th>Status</th><th>Date</th></tr></thead>
+        <tbody>
+          <% if (!emailLogs.length) { %><tr><td colspan="4" class="text-center text-slate-400 py-6">No emails logged.</td></tr><% } %>
+          <% emailLogs.forEach((e) => { %>
+            <tr>
+              <td class="text-xs"><%= e.to_email %></td>
+              <td class="text-xs max-w-[180px] truncate"><%= e.subject %></td>
+              <td><span class="badge <%= e.status === 'sent' ? 'badge-emerald' : e.status === 'failed' ? 'badge-rose' : 'badge-amber' %>"><%= e.status %></span></td>
+              <td class="text-xs whitespace-nowrap"><%= formatDateTime(e.created_at) %></td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,62 @@
+<div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+  <% if (hasPermission('customers.create')) { %>
+    <button onclick="openModal('modal-new-customer')" class="btn-primary btn-sm"><i data-lucide="plus" class="w-4 h-4"></i> Add Customer</button>
+  <% } %>
+  <% if (hasPermission('customers.export')) { %>
+    <div class="flex gap-2">
+      <a href="/customers/export?format=csv" class="btn-secondary btn-sm">Export CSV</a>
+      <a href="/customers/export?format=xlsx" class="btn-secondary btn-sm">Export Excel</a>
+    </div>
+  <% } %>
+</div>
+
+<form method="GET" action="/customers" class="card p-4 mb-4 flex flex-wrap gap-3 items-end">
+  <div><label class="form-label">Search</label><input name="search" value="<%= filters.search || '' %>" placeholder="Name, phone, email..." class="form-input py-1.5 text-xs" /></div>
+  <div><label class="form-label">Status</label><select name="status" class="form-select py-1.5 text-xs"><option value="">All</option><option value="active" <%= filters.status === 'active' ? 'selected' : '' %>>Active</option><option value="inactive" <%= filters.status === 'inactive' ? 'selected' : '' %>>Inactive</option><option value="churned" <%= filters.status === 'churned' ? 'selected' : '' %>>Churned</option></select></div>
+  <button class="btn-primary btn-sm">Filter</button>
+  <a href="/customers" class="btn-secondary btn-sm">Reset</a>
+</form>
+
+<div class="card">
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead><tr><th>Customer</th><th>Phone / Email</th><th>City</th><th>Status</th><th>Assignee</th><th>Since</th><th>Actions</th></tr></thead>
+      <tbody>
+        <% if (!customers.length) { %>
+          <tr><td colspan="7" class="text-center text-slate-400 py-10">No customers yet. Convert a lead or add a customer manually.</td></tr>
+        <% } %>
+        <% customers.forEach((c) => { %>
+          <tr>
+            <td><a href="/customers/<%= c.id %>" class="font-semibold text-brand-600 hover:underline"><%= c.full_name %></a><div class="text-[11px] font-mono text-slate-400"><%= c.customer_code %></div></td>
+            <td class="text-xs"><div><%= c.phone %></div><div class="text-slate-400"><%= c.email || '-' %></div></td>
+            <td class="text-xs"><%= c.city || '-' %></td>
+            <td><span class="badge <%= c.status === 'active' ? 'badge-emerald' : 'badge-slate' %> capitalize"><%= c.status %></span></td>
+            <td class="text-xs"><%= c.assignee ? c.assignee.full_name : '-' %></td>
+            <td class="text-xs"><%= formatDate(c.customer_since) %></td>
+            <td><a href="/customers/<%= c.id %>" class="btn-secondary btn-sm">View</a></td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Add Customer Modal -->
+<div id="modal-new-customer" class="hidden fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
+  <div class="card w-full max-w-lg">
+    <div class="card-header"><h3 class="font-semibold text-sm">Add Customer</h3><button onclick="closeModal('modal-new-customer')" class="text-slate-400">✕</button></div>
+    <form method="POST" action="/customers" class="card-body space-y-3">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div><label class="form-label">Full Name *</label><input name="full_name" required class="form-input" /></div>
+        <div><label class="form-label">Phone *</label><input name="phone" required class="form-input" /></div>
+        <div><label class="form-label">Email</label><input name="email" type="email" class="form-input" /></div>
+        <div><label class="form-label">City</label><input name="city" class="form-input" /></div>
+        <div><label class="form-label">State</label><input name="state" class="form-input" /></div>
+        <div><label class="form-label">Assigned Employee</label><select name="assigned_to" class="form-select"><% employees.forEach((e) => { %><option value="<%= e.id %>"><%= e.full_name %></option><% }) %></select></div>
+      </div>
+      <div><label class="form-label">Address</label><input name="address" class="form-input" /></div>
+      <div class="flex justify-end gap-2"><button type="button" onclick="closeModal('modal-new-customer')" class="btn-secondary">Cancel</button><button class="btn-primary">Save Customer</button></div>
+    </form>
+  </div>
+</div>

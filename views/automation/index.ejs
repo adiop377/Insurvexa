@@ -1,0 +1,84 @@
+<div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+  <div class="text-xs text-slate-500">Queue Backend: <span class="badge badge-indigo"><%= queueMode %></span> &bull; Internal CRM automations run without paid external APIs.</div>
+  <button onclick="openModal('modal-new-rule')" class="btn-primary btn-sm"><i data-lucide="plus" class="w-4 h-4"></i> New Rule</button>
+</div>
+
+<div class="card mb-6">
+  <div class="card-header"><h2 class="text-sm font-semibold">Automation Rules (<%= rules.length %>)</h2></div>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead><tr><th>Rule Name</th><th>Trigger</th><th>Actions</th><th>Runs</th><th>Status</th><th>Controls</th></tr></thead>
+      <tbody>
+        <% if (!rules.length) { %><tr><td colspan="6" class="text-center text-slate-400 py-8">No automation rules configured.</td></tr><% } %>
+        <% rules.forEach((r) => { %>
+          <tr>
+            <td><div class="font-semibold text-sm"><%= r.name %></div><div class="text-xs text-slate-400"><%= r.description || '' %></div></td>
+            <td><span class="badge badge-sky"><%= r.trigger_event.replace(/_/g, ' ') %></span></td>
+            <td class="text-xs"><%= (r.actions || []).map((a) => a.type.replace(/_/g, ' ')).join(', ') %></td>
+            <td class="text-xs"><%= r.execution_count %></td>
+            <td><span class="badge <%= r.is_enabled ? 'badge-emerald' : 'badge-slate' %>"><%= r.is_enabled ? 'Enabled' : 'Disabled' %></span></td>
+            <td>
+              <div class="flex gap-1.5">
+                <form method="POST" action="/automation/<%= r.id %>/toggle"><input type="hidden" name="_csrf" value="<%= csrfToken %>" /><button class="btn-secondary btn-sm"><%= r.is_enabled ? 'Disable' : 'Enable' %></button></form>
+                <form method="POST" action="/automation/<%= r.id %>/delete" onsubmit="return confirm('Delete rule?')"><input type="hidden" name="_csrf" value="<%= csrfToken %>" /><button class="btn-danger btn-sm">Delete</button></form>
+              </div>
+            </td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Execution History -->
+<div class="card" id="history">
+  <div class="card-header"><h2 class="text-sm font-semibold">Execution History</h2></div>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead><tr><th>Rule</th><th>Trigger</th><th>Status</th><th>Attempts</th><th>Executed At</th><th>Error</th><th>Action</th></tr></thead>
+      <tbody>
+        <% if (!executions.length) { %><tr><td colspan="7" class="text-center text-slate-400 py-6">No executions yet.</td></tr><% } %>
+        <% executions.forEach((ex) => { %>
+          <tr>
+            <td class="text-xs font-medium"><%= ex.rule ? ex.rule.name : '-' %></td>
+            <td class="text-xs"><%= ex.trigger_event %></td>
+            <td><span class="badge <%= ex.status === 'completed' ? 'badge-emerald' : ex.status === 'failed' ? 'badge-rose' : 'badge-amber' %>"><%= ex.status %></span></td>
+            <td class="text-xs"><%= ex.attempts %></td>
+            <td class="text-xs"><%= ex.executed_at ? formatDateTime(ex.executed_at) : '-' %></td>
+            <td class="text-xs text-rose-500 max-w-xs truncate"><%= ex.error_message || '-' %></td>
+            <td>
+              <% if (['failed','skipped'].includes(ex.status)) { %>
+                <form method="POST" action="/automation/executions/<%= ex.id %>/retry"><input type="hidden" name="_csrf" value="<%= csrfToken %>" /><button class="btn-secondary btn-sm">Retry</button></form>
+              <% } else { %>-<% } %>
+            </td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- New Rule Modal -->
+<div id="modal-new-rule" class="hidden fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
+  <div class="card w-full max-w-xl max-h-[90vh] overflow-y-auto">
+    <div class="card-header"><h3 class="font-semibold text-sm">Create Automation Rule</h3><button onclick="closeModal('modal-new-rule')" class="text-slate-400">✕</button></div>
+    <form method="POST" action="/automation" class="card-body space-y-3">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+      <div><label class="form-label">Rule Name *</label><input name="name" required placeholder="e.g. Auto-assign new high-priority leads" class="form-input" /></div>
+      <div><label class="form-label">Description</label><input name="description" class="form-input" /></div>
+      <div class="grid grid-cols-2 gap-3">
+        <div><label class="form-label">Trigger Event *</label><select name="trigger_event" required class="form-select"><% triggers.forEach((t) => { %><option value="<%= t.key %>"><%= t.label %></option><% }) %></select></div>
+        <div><label class="form-label">Condition: Priority (optional)</label><select name="cond_priority" class="form-select"><option value="">Any priority</option><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option><option value="urgent">Urgent</option></select></div>
+      </div>
+      <div><label class="form-label">Action *</label><select name="action_type" required class="form-select"><% actions.forEach((a) => { %><option value="<%= a.key %>"><%= a.label %></option><% }) %></select></div>
+      <div class="grid grid-cols-2 gap-3">
+        <div><label class="form-label">Notification / Follow-up Title</label><input name="action_title" placeholder="Supports {{name}}" class="form-input" /></div>
+        <div><label class="form-label">Follow-up Delay (hours)</label><input name="action_delay_hours" type="number" min="1" value="24" class="form-input" /></div>
+        <div><label class="form-label">Specific Employee (optional)</label><select name="action_user_id" class="form-select"><option value="">Auto / Context Assignee</option><% employees.forEach((e) => { %><option value="<%= e.id %>"><%= e.full_name %></option><% }) %></select></div>
+        <div><label class="form-label">Template Slug (Email/WA)</label><input name="action_template" placeholder="e.g. welcome_lead" class="form-input" /></div>
+      </div>
+      <div><label class="form-label">Message / Log Description</label><textarea name="action_message" rows="2" placeholder="Supports {{name}}, {{phone}}, {{organization_name}}" class="form-input"></textarea></div>
+      <div class="flex justify-end gap-2"><button type="button" onclick="closeModal('modal-new-rule')" class="btn-secondary">Cancel</button><button class="btn-primary">Save Rule</button></div>
+    </form>
+  </div>
+</div>

@@ -1,0 +1,82 @@
+<div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+  <div>
+    <h2 class="text-xl font-bold flex items-center gap-2"><%= policy.policy_number %> <span class="badge <%= policy.status === 'active' ? 'badge-emerald' : policy.status === 'pending' ? 'badge-amber' : 'badge-rose' %> capitalize"><%= policy.status %></span></h2>
+    <p class="text-xs text-slate-500 mt-1"><%= policy.insurance_company %> &bull; <%= policy.product_name %> &bull; Customer: <a href="/customers/<%= policy.customer_id %>" class="text-brand-600 hover:underline"><%= policy.customer ? policy.customer.full_name : '-' %></a></p>
+  </div>
+  <% if (hasPermission('policies.manage')) { %>
+    <form method="POST" action="/policies/<%= policy.id %>/delete" onsubmit="return confirm('Delete this policy?')">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+      <button class="btn-danger btn-sm">Delete Policy</button>
+    </form>
+  <% } %>
+</div>
+
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
+  <div class="card">
+    <div class="card-header"><h3 class="text-sm font-semibold">Edit Policy</h3></div>
+    <form method="POST" action="/policies/<%= policy.id %>/update" class="card-body space-y-3">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+      <div><label class="form-label">Insurance Company</label><input name="insurance_company" value="<%= policy.insurance_company %>" class="form-input text-xs" /></div>
+      <div class="grid grid-cols-2 gap-2">
+        <div><label class="form-label">Premium</label><input name="premium_amount" type="number" step="0.01" value="<%= policy.premium_amount %>" class="form-input text-xs" /></div>
+        <div><label class="form-label">Sum Assured</label><input name="sum_assured" type="number" step="0.01" value="<%= policy.sum_assured %>" class="form-input text-xs" /></div>
+        <div><label class="form-label">Renewal Date</label><input name="renewal_date" type="date" value="<%= policy.renewal_date || '' %>" class="form-input text-xs" /></div>
+        <div><label class="form-label">Status</label><select name="status" class="form-select text-xs"><% ['pending','active','expired','lapsed','cancelled'].forEach((s) => { %><option value="<%= s %>" <%= policy.status === s ? 'selected' : '' %>><%= s %></option><% }) %></select></div>
+      </div>
+      <div><label class="form-label">Advisor</label><select name="assigned_to" class="form-select text-xs"><% employees.forEach((e) => { %><option value="<%= e.id %>" <%= policy.assigned_to === e.id ? 'selected' : '' %>><%= e.full_name %></option><% }) %></select></div>
+      <div><label class="form-label">Notes</label><textarea name="notes" rows="2" class="form-input text-xs"><%= policy.notes || '' %></textarea></div>
+      <% if (hasPermission('policies.manage')) { %><button class="btn-primary btn-sm w-full">Save Changes</button><% } %>
+    </form>
+  </div>
+
+  <div class="lg:col-span-2 space-y-6">
+    <!-- Renewals -->
+    <div class="card">
+      <div class="card-header"><h3 class="text-sm font-semibold">Renewal History (<%= renewals.length %>)</h3><a href="/renewals" class="text-xs text-brand-600 hover:underline">All Renewals</a></div>
+      <div class="table-wrap"><table class="data-table"><thead><tr><th>Due Date</th><th>Amount</th><th>Status</th><th>Action</th></tr></thead><tbody>
+        <% if (!renewals.length) { %><tr><td colspan="4" class="text-center text-slate-400 py-4">No renewal schedules.</td></tr><% } %>
+        <% renewals.forEach((r) => { %>
+          <tr><td class="text-xs"><%= formatDate(r.due_date) %></td><td class="text-xs font-semibold"><%= formatCurrency(r.renewal_amount) %></td><td><span class="badge <%= r.status === 'renewed' ? 'badge-emerald' : r.status === 'pending' ? 'badge-amber' : 'badge-rose' %>"><%= r.status %></span></td>
+          <td><% if (r.status === 'pending' && hasPermission('renewals.manage')) { %><form method="POST" action="/renewals/<%= r.id %>/complete"><input type="hidden" name="_csrf" value="<%= csrfToken %>" /><button class="btn-primary btn-sm">Mark Renewed</button></form><% } else { %>-<% } %></td></tr>
+        <% }) %>
+      </tbody></table></div>
+    </div>
+
+    <!-- Premiums -->
+    <div class="card">
+      <div class="card-header"><h3 class="text-sm font-semibold">Premium Payments (<%= premiums.length %>)</h3><a href="/premiums" class="text-xs text-brand-600 hover:underline">Manage</a></div>
+      <div class="table-wrap"><table class="data-table"><thead><tr><th>Code</th><th>Due</th><th>Amount / Paid</th><th>Ref</th><th>Status</th></tr></thead><tbody>
+        <% if (!premiums.length) { %><tr><td colspan="5" class="text-center text-slate-400 py-4">No premium entries.</td></tr><% } %>
+        <% premiums.forEach((pm) => { %>
+          <tr><td class="font-mono text-xs"><%= pm.payment_code %></td><td class="text-xs"><%= formatDate(pm.due_date) %></td><td class="text-xs"><%= formatCurrency(pm.amount) %> / <strong><%= formatCurrency(pm.paid_amount) %></strong></td><td class="text-xs font-mono"><%= pm.transaction_ref || '-' %></td><td><span class="badge <%= pm.status === 'paid' ? 'badge-emerald' : pm.status === 'overdue' ? 'badge-rose' : 'badge-amber' %>"><%= pm.status %></span></td></tr>
+        <% }) %>
+      </tbody></table></div>
+    </div>
+
+    <!-- Commissions & Claims -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div class="card"><div class="card-header"><h3 class="text-sm font-semibold">Commissions (<%= commissions.length %>)</h3></div><div class="card-body text-xs space-y-2">
+        <% if (!commissions.length) { %><div class="text-slate-400">No commissions recorded.</div><% } %>
+        <% commissions.forEach((cm) => { %><div class="flex justify-between pb-2 border-b border-slate-100 dark:border-slate-800"><span><%= cm.advisor ? cm.advisor.full_name : '-' %> (<%= cm.commission_rate %>%)</span><strong><%= formatCurrency(cm.commission_amount) %> <span class="badge badge-slate ml-1"><%= cm.status %></span></strong></div><% }) %>
+      </div></div>
+      <div class="card"><div class="card-header"><h3 class="text-sm font-semibold">Claims (<%= claims.length %>)</h3></div><div class="card-body text-xs space-y-2">
+        <% if (!claims.length) { %><div class="text-slate-400">No claims filed.</div><% } %>
+        <% claims.forEach((cl) => { %><div class="flex justify-between pb-2 border-b border-slate-100 dark:border-slate-800"><a href="/claims/<%= cl.id %>" class="text-brand-600 font-mono hover:underline"><%= cl.claim_ref %></a><span class="badge badge-amber"><%= cl.status.replace('_',' ') %></span></div><% }) %>
+      </div></div>
+    </div>
+  </div>
+</div>
+
+<!-- Documents -->
+<div class="mb-6">
+  <%- include('../partials/documents', { documents, entityType: 'policy', entityId: policy.id }) %>
+</div>
+
+<!-- Activity Log -->
+<div class="card">
+  <div class="card-header"><h3 class="text-sm font-semibold">Policy Audit History</h3></div>
+  <div class="card-body text-xs space-y-2">
+    <% if (!activities.length) { %><div class="text-slate-400">No history logged.</div><% } %>
+    <% activities.forEach((a) => { %><div class="flex justify-between pb-2 border-b border-slate-100 dark:border-slate-800"><span><strong><%= a.user ? a.user.full_name : 'System' %></strong> — <%= a.description %></span><span class="text-slate-400"><%= formatDateTime(a.created_at) %></span></div><% }) %>
+  </div>
+</div>

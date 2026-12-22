@@ -1,0 +1,71 @@
+<div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-5">
+  <div class="stat-card"><div><div class="text-xs text-slate-500">Total Earned</div><div class="text-2xl font-bold mt-1 text-indigo-600"><%= formatCurrency(totals.earned) %></div></div></div>
+  <div class="stat-card"><div><div class="text-xs text-slate-500">Pending Approval</div><div class="text-2xl font-bold mt-1 text-amber-600"><%= formatCurrency(totals.pending) %></div></div></div>
+  <div class="stat-card"><div><div class="text-xs text-slate-500">Approved (Unpaid)</div><div class="text-2xl font-bold mt-1 text-sky-600"><%= formatCurrency(totals.approved) %></div></div></div>
+  <div class="stat-card"><div><div class="text-xs text-slate-500">Paid Out</div><div class="text-2xl font-bold mt-1 text-emerald-600"><%= formatCurrency(totals.paid) %></div></div></div>
+</div>
+
+<div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+  <div class="flex gap-2">
+    <% if (hasPermission('commissions.manage')) { %>
+      <button onclick="openModal('modal-new-comm')" class="btn-primary btn-sm"><i data-lucide="plus" class="w-4 h-4"></i> Record Commission</button>
+    <% } %>
+    <a href="/commissions" class="btn-sm <%= !filters.status ? 'btn-primary' : 'btn-secondary' %>">All</a>
+    <a href="/commissions?status=pending" class="btn-sm <%= filters.status === 'pending' ? 'btn-primary' : 'btn-secondary' %>">Pending</a>
+    <a href="/commissions?status=approved" class="btn-sm <%= filters.status === 'approved' ? 'btn-primary' : 'btn-secondary' %>">Approved</a>
+    <a href="/commissions?status=paid" class="btn-sm <%= filters.status === 'paid' ? 'btn-primary' : 'btn-secondary' %>">Paid</a>
+  </div>
+  <a href="/commissions/export?format=xlsx" class="btn-secondary btn-sm">Export Excel</a>
+</div>
+
+<div class="card">
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead><tr><th>Code</th><th>Advisor</th><th>Policy / Sale</th><th>Base</th><th>Rate</th><th>Commission</th><th>Status</th><th>Actions</th></tr></thead>
+      <tbody>
+        <% if (!commissions.length) { %><tr><td colspan="8" class="text-center text-slate-400 py-10">No commissions recorded yet.</td></tr><% } %>
+        <% commissions.forEach((c) => { %>
+          <tr>
+            <td class="font-mono text-xs"><%= c.commission_code %></td>
+            <td class="text-xs font-medium"><%= c.advisor ? c.advisor.full_name : '-' %></td>
+            <td class="text-xs font-mono"><%= c.policy ? c.policy.policy_number : (c.sale ? c.sale.sale_code : '-') %></td>
+            <td class="text-xs"><%= formatCurrency(c.base_amount) %></td>
+            <td class="text-xs"><%= c.commission_rate %>%</td>
+            <td class="font-semibold text-xs"><%= formatCurrency(c.commission_amount) %></td>
+            <td><span class="badge <%= c.status === 'paid' ? 'badge-emerald' : c.status === 'approved' ? 'badge-sky' : c.status === 'rejected' ? 'badge-rose' : 'badge-amber' %> capitalize"><%= c.status %></span></td>
+            <td>
+              <% if (hasPermission('commissions.approve')) { %>
+                <div class="flex gap-1.5">
+                  <% if (c.status === 'pending') { %>
+                    <form method="POST" action="/commissions/<%= c.id %>/status"><input type="hidden" name="_csrf" value="<%= csrfToken %>" /><input type="hidden" name="status" value="approved" /><button class="btn-primary btn-sm">Approve</button></form>
+                    <form method="POST" action="/commissions/<%= c.id %>/status"><input type="hidden" name="_csrf" value="<%= csrfToken %>" /><input type="hidden" name="status" value="rejected" /><button class="btn-danger btn-sm">Reject</button></form>
+                  <% } else if (c.status === 'approved') { %>
+                    <form method="POST" action="/commissions/<%= c.id %>/status"><input type="hidden" name="_csrf" value="<%= csrfToken %>" /><input type="hidden" name="status" value="paid" /><button class="btn-primary btn-sm">Mark Paid</button></form>
+                  <% } else { %>-<% } %>
+                </div>
+              <% } else { %>-<% } %>
+            </td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div id="modal-new-comm" class="hidden fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
+  <div class="card w-full max-w-md">
+    <div class="card-header"><h3 class="font-semibold text-sm">Record Commission</h3><button onclick="closeModal('modal-new-comm')" class="text-slate-400">✕</button></div>
+    <form method="POST" action="/commissions" class="card-body space-y-3">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+      <div><label class="form-label">Advisor *</label><select name="advisor_id" required class="form-select"><% advisors.forEach((a) => { %><option value="<%= a.id %>"><%= a.full_name %></option><% }) %></select></div>
+      <div><label class="form-label">Policy (optional)</label><select name="policy_id" class="form-select"><option value="">None</option><% policies.forEach((p) => { %><option value="<%= p.id %>"><%= p.policy_number %> (<%= p.premium_amount %>)</option><% }) %></select></div>
+      <div class="grid grid-cols-2 gap-3">
+        <div><label class="form-label">Base Amount *</label><input name="base_amount" type="number" step="0.01" required class="form-input" /></div>
+        <div><label class="form-label">Rate (%) *</label><input name="commission_rate" type="number" step="0.01" required class="form-input" /></div>
+      </div>
+      <div><label class="form-label">Expected Date</label><input name="expected_date" type="date" class="form-input" /></div>
+      <div><label class="form-label">Remarks</label><input name="remarks" class="form-input" /></div>
+      <div class="flex justify-end gap-2"><button type="button" onclick="closeModal('modal-new-comm')" class="btn-secondary">Cancel</button><button class="btn-primary">Save</button></div>
+    </form>
+  </div>
+</div>

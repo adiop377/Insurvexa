@@ -1,0 +1,46 @@
+<div class="grid grid-cols-2 lg:grid-cols-5 gap-3.5 mb-5">
+  <div class="stat-card"><div><div class="text-xs text-slate-500">Due in 7 Days</div><div class="text-2xl font-bold mt-1 text-rose-600"><%= counts.due7 %></div></div></div>
+  <div class="stat-card"><div><div class="text-xs text-slate-500">Due in 15 Days</div><div class="text-2xl font-bold mt-1 text-amber-600"><%= counts.due15 %></div></div></div>
+  <div class="stat-card"><div><div class="text-xs text-slate-500">Due in 30 Days</div><div class="text-2xl font-bold mt-1 text-sky-600"><%= counts.due30 %></div></div></div>
+  <div class="stat-card"><div><div class="text-xs text-slate-500">Overdue / Missed</div><div class="text-2xl font-bold mt-1 text-rose-700"><%= counts.overdueCount %></div></div></div>
+  <div class="stat-card"><div><div class="text-xs text-slate-500">Renewed</div><div class="text-2xl font-bold mt-1 text-emerald-600"><%= counts.renewedCount %></div></div></div>
+</div>
+
+<div class="flex flex-wrap gap-2 mb-4">
+  <a href="/renewals" class="btn-sm <%= filter === 'all' ? 'btn-primary' : 'btn-secondary' %>">All</a>
+  <a href="/renewals?filter=7" class="btn-sm <%= filter === '7' ? 'btn-danger' : 'btn-secondary' %>">Next 7 Days</a>
+  <a href="/renewals?filter=15" class="btn-sm <%= filter === '15' ? 'btn-primary' : 'btn-secondary' %>">Next 15 Days</a>
+  <a href="/renewals?filter=30" class="btn-sm <%= filter === '30' ? 'btn-primary' : 'btn-secondary' %>">Next 30 Days</a>
+  <a href="/renewals?filter=overdue" class="btn-sm <%= filter === 'overdue' ? 'btn-danger' : 'btn-secondary' %>">Overdue</a>
+  <a href="/renewals?filter=renewed" class="btn-sm <%= filter === 'renewed' ? 'btn-primary' : 'btn-secondary' %>">Renewed</a>
+  <a href="/renewals?filter=expired" class="btn-sm <%= filter === 'expired' ? 'btn-primary' : 'btn-secondary' %>">Expired</a>
+</div>
+
+<div class="card">
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead><tr><th>Policy #</th><th>Customer</th><th>Due Date</th><th>Amount</th><th>Advisor</th><th>Status</th><th>Actions</th></tr></thead>
+      <tbody>
+        <% if (!renewals.length) { %><tr><td colspan="7" class="text-center text-slate-400 py-10">No renewals match this filter.</td></tr><% } %>
+        <% renewals.forEach((r) => { %>
+          <tr>
+            <td><a href="/policies/<%= r.policy_id %>" class="font-mono text-xs font-semibold text-brand-600 hover:underline"><%= r.policy ? r.policy.policy_number : '-' %></a><div class="text-[11px] text-slate-400"><%= r.policy ? r.policy.insurance_company : '' %></div></td>
+            <td class="text-xs"><%= r.policy && r.policy.customer ? r.policy.customer.full_name : '-' %><div class="text-slate-400"><%= r.policy && r.policy.customer ? r.policy.customer.phone : '' %></div></td>
+            <td class="text-xs whitespace-nowrap <%= r.status === 'pending' && r.due_date < today ? 'text-rose-600 font-semibold' : '' %>"><%= formatDate(r.due_date) %></td>
+            <td class="text-xs font-semibold"><%= formatCurrency(r.renewal_amount) %></td>
+            <td class="text-xs"><%= r.advisor ? r.advisor.full_name : '-' %></td>
+            <td><span class="badge <%= r.status === 'renewed' ? 'badge-emerald' : r.status === 'pending' ? 'badge-amber' : 'badge-rose' %> capitalize"><%= r.status %></span></td>
+            <td>
+              <% if (r.status === 'pending' && hasPermission('renewals.manage')) { %>
+                <div class="flex gap-1.5">
+                  <form method="POST" action="/renewals/<%= r.id %>/complete"><input type="hidden" name="_csrf" value="<%= csrfToken %>" /><button class="btn-primary btn-sm">Mark Renewed</button></form>
+                  <form method="POST" action="/renewals/<%= r.id %>/status"><input type="hidden" name="_csrf" value="<%= csrfToken %>" /><input type="hidden" name="status" value="missed" /><button class="btn-secondary btn-sm">Missed</button></form>
+                </div>
+              <% } else { %>-<% } %>
+            </td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  </div>
+</div>

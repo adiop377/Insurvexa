@@ -1,0 +1,151 @@
+<%
+  const p = currentPath || '';
+  const isActive = (prefix) => p === prefix || (prefix !== '/' && p.startsWith(prefix + '/'));
+%>
+<aside id="sidebar" aria-label="Main navigation" class="fixed inset-y-0 left-0 z-40 w-[82vw] max-w-[280px] lg:w-64 bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 flex flex-col transform -translate-x-full lg:translate-x-0 transition-all duration-200 ease-out" style="padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px);">
+  <!-- Brand -->
+  <div class="h-16 px-4 flex items-center justify-between border-b border-slate-100 dark:border-slate-800 shrink-0 gap-2">
+    <a href="<%= isSuperAdmin && !currentOrg ? '/super-admin' : '/dashboard' %>" class="flex items-center gap-2.5 min-w-0">
+      <% if (currentOrg && currentOrg.logo_url) { %>
+        <img src="<%= currentOrg.logo_url %>" alt="Logo" class="w-8 h-8 rounded-lg object-cover border border-slate-200 dark:border-slate-700 shrink-0" />
+      <% } else { %>
+        <div class="w-8 h-8 rounded-lg bg-brand-600 text-white flex items-center justify-center font-bold text-sm shrink-0">I</div>
+      <% } %>
+      <div class="sidebar-brand-text min-w-0">
+        <div class="font-bold tracking-wide text-sm text-slate-900 dark:text-white truncate"><%= appName %></div>
+        <div class="text-[10px] text-brand-600 dark:text-brand-400 truncate">Manage Smarter. Grow Faster.</div>
+      </div>
+    </a>
+    <button class="lg:hidden icon-btn -mr-2" onclick="toggleSidebar(false)" aria-label="Close navigation menu">
+      <i data-lucide="x" class="w-5 h-5"></i>
+    </button>
+  </div>
+
+  <!-- Navigation (19 ordered modules) -->
+  <nav class="flex-1 overflow-y-auto px-2.5 py-3 space-y-0.5 overscroll-contain">
+    <% if (isSuperAdmin && !currentOrg) { %>
+      <a href="/super-admin" title="Workspaces Admin" class="nav-link <%= isActive('/super-admin') ? 'nav-link-active' : '' %>">
+        <i data-lucide="building-2" class="w-4 h-4 shrink-0"></i> <span class="sidebar-label truncate">Workspaces Admin</span>
+      </a>
+    <% } %>
+
+    <% if (currentOrg || !isSuperAdmin) { %>
+      <a href="/dashboard" title="Dashboard" class="nav-link <%= isActive('/dashboard') ? 'nav-link-active' : '' %>">
+        <i data-lucide="layout-dashboard" class="w-4 h-4 shrink-0"></i> <span class="sidebar-label truncate">Dashboard</span>
+      </a>
+      <% if (hasPermission('leads.view')) { %>
+        <a href="/leads" title="Leads" class="nav-link <%= p === '/leads' || (p.startsWith('/leads/') && !p.startsWith('/leads/kanban')) ? 'nav-link-active' : '' %>">
+          <i data-lucide="target" class="w-4 h-4 shrink-0"></i> <span class="sidebar-label truncate">Leads</span>
+        </a>
+        <a href="/leads/kanban" title="Pipeline Board" class="nav-link <%= isActive('/leads/kanban') ? 'nav-link-active' : '' %>">
+          <i data-lucide="kanban" class="w-4 h-4 shrink-0"></i> <span class="sidebar-label truncate">Pipeline Board</span>
+        </a>
+      <% } %>
+      <% if (hasPermission('customers.view')) { %>
+        <a href="/customers" title="Customers" class="nav-link <%= isActive('/customers') ? 'nav-link-active' : '' %>">
+          <i data-lucide="users" class="w-4 h-4 shrink-0"></i> <span class="sidebar-label truncate">Customers</span>
+        </a>
+      <% } %>
+      <% if (hasPermission('calls.view')) { %>
+        <a href="/calls" title="Call Tracking" class="nav-link <%= isActive('/calls') ? 'nav-link-active' : '' %>">
+          <i data-lucide="phone-call" class="w-4 h-4 shrink-0"></i> <span class="sidebar-label truncate">Call Tracking</span>
+        </a>
+      <% } %>
+      <% if (hasPermission('followups.view')) { %>
+        <a href="/follow-ups" title="Follow-ups" class="nav-link <%= isActive('/follow-ups') ? 'nav-link-active' : '' %>">
+          <i data-lucide="calendar-clock" class="w-4 h-4 shrink-0"></i> <span class="sidebar-label truncate">Follow-ups</span>
+        </a>
+      <% } %>
+
+      <div class="sidebar-divider my-2 border-t border-slate-100 dark:border-slate-800"></div>
+
+      <% if (hasPermission('policies.view')) { %>
+        <a href="/policies" title="Insurance Policies" class="nav-link <%= isActive('/policies') ? 'nav-link-active' : '' %>">
+          <i data-lucide="shield-check" class="w-4 h-4 shrink-0"></i> <span class="sidebar-label truncate">Insurance Policies</span>
+        </a>
+      <% } %>
+      <% if (hasPermission('renewals.view')) { %>
+        <a href="/renewals" title="Policy Renewals" class="nav-link <%= isActive('/renewals') ? 'nav-link-active' : '' %>">
+          <i data-lucide="refresh-cw" class="w-4 h-4 shrink-0"></i> <span class="sidebar-label truncate">Policy Renewals</span>
+        </a>
+      <% } %>
+      <% if (hasPermission('premiums.view')) { %>
+        <a href="/premiums" title="Premium Management" class="nav-link <%= isActive('/premiums') ? 'nav-link-active' : '' %>">
+          <i data-lucide="wallet" class="w-4 h-4 shrink-0"></i> <span class="sidebar-label truncate">Premium Management</span>
+        </a>
+      <% } %>
+      <% if (hasPermission('commissions.view')) { %>
+        <a href="/commissions" title="Commission Management" class="nav-link <%= isActive('/commissions') ? 'nav-link-active' : '' %>">
+          <i data-lucide="percent" class="w-4 h-4 shrink-0"></i> <span class="sidebar-label truncate">Commission Mgmt</span>
+        </a>
+      <% } %>
+      <% if (hasPermission('claims.view')) { %>
+        <a href="/claims" title="Claims" class="nav-link <%= isActive('/claims') ? 'nav-link-active' : '' %>">
+          <i data-lucide="file-warning" class="w-4 h-4 shrink-0"></i> <span class="sidebar-label truncate">Claims</span>
+        </a>
+      <% } %>
+
+      <div class="sidebar-divider my-2 border-t border-slate-100 dark:border-slate-800"></div>
+
+      <% if (hasPermission('sales.view')) { %>
+        <a href="/sales" title="Sales & Deals" class="nav-link <%= isActive('/sales') ? 'nav-link-active' : '' %>">
+          <i data-lucide="indian-rupee" class="w-4 h-4 shrink-0"></i> <span class="sidebar-label truncate">Sales &amp; Deals</span>
+        </a>
+        <a href="/products" title="Products" class="nav-link <%= isActive('/products') ? 'nav-link-active' : '' %>">
+          <i data-lucide="package" class="w-4 h-4 shrink-0"></i> <span class="sidebar-label truncate">Products</span>
+        </a>
+      <% } %>
+      <% if (hasPermission('comms.send')) { %>
+        <a href="/comms" title="WhatsApp & Email" class="nav-link <%= isActive('/comms') ? 'nav-link-active' : '' %>">
+          <i data-lucide="message-square" class="w-4 h-4 shrink-0"></i> <span class="sidebar-label truncate">WhatsApp &amp; Email</span>
+        </a>
+      <% } %>
+      <% if (hasPermission('reports.view')) { %>
+        <a href="/reports" title="Reports" class="nav-link <%= isActive('/reports') ? 'nav-link-active' : '' %>">
+          <i data-lucide="bar-chart-3" class="w-4 h-4 shrink-0"></i> <span class="sidebar-label truncate">Reports</span>
+        </a>
+      <% } %>
+
+      <div class="sidebar-divider my-2 border-t border-slate-100 dark:border-slate-800"></div>
+
+      <% if (hasPermission('employees.view')) { %>
+        <a href="/employees" title="Employees & Teams" class="nav-link <%= isActive('/employees') ? 'nav-link-active' : '' %>">
+          <i data-lucide="user-cog" class="w-4 h-4 shrink-0"></i> <span class="sidebar-label truncate">Employees &amp; Teams</span>
+        </a>
+      <% } %>
+      <% if (hasPermission('attendance.view')) { %>
+        <a href="/attendance" title="Attendance" class="nav-link <%= isActive('/attendance') ? 'nav-link-active' : '' %>">
+          <i data-lucide="clock" class="w-4 h-4 shrink-0"></i> <span class="sidebar-label truncate">Attendance</span>
+        </a>
+      <% } %>
+      <% if (hasPermission('audit.view')) { %>
+        <a href="/activity-logs" title="Activity Logs" class="nav-link <%= isActive('/activity-logs') ? 'nav-link-active' : '' %>">
+          <i data-lucide="history" class="w-4 h-4 shrink-0"></i> <span class="sidebar-label truncate">Activity Logs</span>
+        </a>
+      <% } %>
+      <% if (hasPermission('automation.manage')) { %>
+        <a href="/automation" title="Automation" class="nav-link <%= isActive('/automation') ? 'nav-link-active' : '' %>">
+          <i data-lucide="zap" class="w-4 h-4 shrink-0"></i> <span class="sidebar-label truncate">Automation</span>
+        </a>
+      <% } %>
+      <% if (hasPermission('settings.manage')) { %>
+        <a href="/settings" title="Settings" class="nav-link <%= isActive('/settings') ? 'nav-link-active' : '' %>">
+          <i data-lucide="settings" class="w-4 h-4 shrink-0"></i> <span class="sidebar-label truncate">Settings</span>
+        </a>
+      <% } %>
+    <% } %>
+  </nav>
+
+  <!-- User footer -->
+  <div class="p-2.5 border-t border-slate-100 dark:border-slate-800 shrink-0">
+    <a href="/profile" title="Profile" class="flex items-center gap-2.5 p-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors min-h-[44px]">
+      <div class="w-8 h-8 rounded-full bg-brand-100 dark:bg-brand-900/60 text-brand-700 dark:text-brand-300 flex items-center justify-center font-semibold text-xs shrink-0 mx-auto lg:mx-0">
+        <%= currentUser ? currentUser.full_name.charAt(0).toUpperCase() : 'U' %>
+      </div>
+      <div class="sidebar-user-text min-w-0 flex-1">
+        <div class="text-xs font-semibold text-slate-900 dark:text-white truncate"><%= currentUser ? currentUser.full_name : '' %></div>
+        <div class="text-[11px] text-slate-400 truncate"><%= currentUser ? currentUser.email : '' %></div>
+      </div>
+    </a>
+  </div>
+</aside>

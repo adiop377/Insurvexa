@@ -1,0 +1,24 @@
+<h2 class="text-lg font-semibold text-slate-900 dark:text-white mb-1">Welcome back</h2>
+<p class="text-sm text-slate-500 mb-6">Sign in to your CRM workspace</p>
+
+<% if (typeof error !== 'undefined' && error) { %>
+  <div class="mb-4 px-3.5 py-2.5 rounded-lg bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800 text-xs text-rose-700 dark:text-rose-300">
+    <%= error %>
+  </div>
+<% } %>
+
+<form method="POST" action="/auth/login" class="space-y-4">
+  <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+  <div>
+    <label class="form-label" for="email">Work Email</label>
+    <input id="email" name="email" type="email" required value="<%= email || '' %>" placeholder="you@company.com" class="form-input" autofocus />
+  </div>
+  <div>
+    <div class="flex items-center justify-between mb-1.5">
+      <label class="form-label mb-0" for="password">Password</label>
+      <a href="/auth/forgot-password" class="text-xs text-brand-600 hover:text-brand-700 font-medium">Forgot password?</a>
+    </div>
+    <input id="password" name="password" type="password" required placeholder="••••••••" class="form-input" />
+  </div>
+  <button type="submit" class="btn-primary w-full py-2.5">Sign In</button>
+</form>

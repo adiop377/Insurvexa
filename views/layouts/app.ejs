@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en" class="<%= currentUser && currentUser.preferences && currentUser.preferences.theme === 'dark' ? 'dark' : '' %>">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#4f46e5" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="INSURVEXA" />
+  <meta name="csrf-token" content="<%= csrfToken || '' %>" />
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="/icons/icon-192.svg" />
+  <link rel="apple-touch-icon" href="/icons/icon-192.svg" />
+  <title><%= title %> — <%= appName %></title>
+  <link rel="stylesheet" href="/css/app.css" />
+  <script>
+    (function () {
+      try {
+        if (localStorage.getItem('insurvexa.sidebarCollapsed') === '1' && window.innerWidth >= 1024) {
+          document.documentElement.classList.add('sidebar-collapsed');
+        }
+      } catch (_) {}
+    })();
+  </script>
+  <script src="/vendor/lucide.min.js" defer></script>
+  <script src="/vendor/chart.umd.min.js" defer></script>
+  <script src="/socket.io/socket.io.js" defer></script>
+  <script src="/js/app.js" defer></script>
+</head>
+<body class="bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100">
+  <a href="#main-content" class="skip-link">Skip to main content</a>
+  <div class="min-h-[100dvh] flex w-full max-w-full">
+    <!-- Mobile sidebar backdrop -->
+    <div id="sidebar-backdrop" class="fixed inset-0 bg-slate-900/50 backdrop-blur-[1px] z-30 hidden lg:hidden" onclick="toggleSidebar(false)" aria-hidden="true"></div>
+
+    <%- include('../partials/sidebar') %>
+
+    <div id="main-shell" class="flex-1 flex flex-col min-w-0 lg:pl-64 transition-[padding] duration-200 w-full">
+      <%- include('../partials/topbar') %>
+
+      <main id="main-content" class="flex-1 p-3.5 sm:p-5 lg:p-6 max-w-[1680px] w-full mx-auto min-w-0">
+        <% if (isSuperAdmin && currentOrg) { %>
+          <div class="mb-4 px-3.5 py-2.5 rounded-lg bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 flex flex-wrap items-center justify-between gap-3 text-sm text-amber-800 dark:text-amber-200">
+            <span class="flex items-center gap-2"><i data-lucide="shield-alert" class="w-4 h-4 shrink-0"></i> Viewing workspace: <strong><%= currentOrg.name %></strong></span>
+            <form method="POST" action="/super-admin/organizations/exit/switch">
+              <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+              <button class="btn-sm btn-secondary">Exit Workspace</button>
+            </form>
+          </div>
+        <% } %>
+
+        <%- body %>
+      </main>
+    </div>
+  </div>
+
+  <!-- Toast notification container -->
+  <div id="toast-container" role="status" aria-live="polite" class="fixed bottom-4 sm:bottom-auto sm:top-4 left-3 right-3 sm:left-auto sm:right-4 z-50 flex flex-col gap-2 sm:max-w-sm pointer-events-none"></div>
+
+  <% if (flash && flash.message) { %>
+    <script>
+      window.__FLASH__ = <%- JSON.stringify(flash) %>;
+    </script>
+  <% } %>
+</body>
+</html>

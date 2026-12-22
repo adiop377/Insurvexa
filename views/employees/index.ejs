@@ -1,0 +1,102 @@
+<div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+  <div class="flex gap-2">
+    <% if (hasPermission('employees.manage')) { %>
+      <button onclick="openModal('modal-new-employee')" class="btn-primary btn-sm"><i data-lucide="user-plus" class="w-4 h-4"></i> Add Employee</button>
+      <button onclick="openModal('modal-new-team')" class="btn-secondary btn-sm"><i data-lucide="users" class="w-4 h-4"></i> Create Team</button>
+    <% } %>
+  </div>
+  <% if (hasPermission('employees.manage')) { %>
+    <a href="/employees/export?format=xlsx" class="btn-secondary btn-sm">Export Excel</a>
+  <% } %>
+</div>
+
+<div class="card mb-6">
+  <div class="card-header"><h2 class="text-sm font-semibold">Employees (<%= employees.length %>)</h2></div>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead><tr><th>Employee</th><th>Email / Phone</th><th>Role</th><th>Dept / Designation</th><th>Manager</th><th>Status</th><th>Actions</th></tr></thead>
+      <tbody>
+        <% employees.forEach((e) => { %>
+          <tr>
+            <td><a href="/employees/<%= e.id %>" class="font-semibold text-brand-600 hover:underline"><%= e.full_name %></a><div class="text-[11px] font-mono text-slate-400"><%= e.employee_code || '-' %></div></td>
+            <td class="text-xs"><div><%= e.email %></div><div class="text-slate-400"><%= e.phone || '-' %></div></td>
+            <td><span class="badge badge-indigo"><%= e.role ? e.role.name : '-' %></span></td>
+            <td class="text-xs"><%= e.department || '-' %><div class="text-slate-400"><%= e.designation || '' %></div></td>
+            <td class="text-xs"><%= e.manager ? e.manager.full_name : '-' %></td>
+            <td><span class="badge <%= e.status === 'active' ? 'badge-emerald' : 'badge-rose' %>"><%= e.status %></span></td>
+            <td>
+              <div class="flex gap-1.5">
+                <a href="/employees/<%= e.id %>" class="btn-secondary btn-sm">View</a>
+                <% if (hasPermission('employees.manage') && e.id !== currentUser.id) { %>
+                  <form method="POST" action="/employees/<%= e.id %>/toggle-status">
+                    <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+                    <button class="btn-sm <%= e.status === 'active' ? 'btn-danger' : 'btn-primary' %>"><%= e.status === 'active' ? 'Deactivate' : 'Activate' %></button>
+                  </form>
+                <% } %>
+              </div>
+            </td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Teams -->
+<div class="card" id="teams">
+  <div class="card-header"><h2 class="text-sm font-semibold">Teams (<%= teams.length %>)</h2></div>
+  <div class="card-body grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+    <% if (!teams.length) { %><div class="text-sm text-slate-400">No teams created yet.</div><% } %>
+    <% teams.forEach((t) => { %>
+      <div class="p-4 rounded-xl border border-slate-200 dark:border-slate-800 space-y-2">
+        <div class="font-semibold text-sm"><%= t.name %></div>
+        <div class="text-xs text-slate-500"><%= t.description || 'No description' %></div>
+        <div class="text-xs"><strong>Manager:</strong> <%= t.manager ? t.manager.full_name : 'Unassigned' %></div>
+        <div class="text-xs"><strong>Members (<%= t.members.length %>):</strong> <%= t.members.map((m) => m.full_name).join(', ') || 'None' %></div>
+      </div>
+    <% }) %>
+  </div>
+</div>
+
+<!-- Add Employee Modal -->
+<div id="modal-new-employee" class="hidden fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
+  <div class="card w-full max-w-lg max-h-[90vh] overflow-y-auto">
+    <div class="card-header"><h3 class="font-semibold text-sm">Add Employee</h3><button onclick="closeModal('modal-new-employee')" class="text-slate-400">✕</button></div>
+    <form method="POST" action="/employees" class="card-body space-y-3">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div><label class="form-label">Full Name *</label><input name="full_name" required class="form-input" /></div>
+        <div><label class="form-label">Email *</label><input name="email" type="email" required class="form-input" /></div>
+        <div><label class="form-label">Initial Password *</label><input name="password" type="password" minlength="8" required class="form-input" /></div>
+        <div><label class="form-label">Mobile</label><input name="phone" class="form-input" /></div>
+        <div><label class="form-label">Role *</label><select name="role_id" required class="form-select"><% roles.forEach((r) => { %><option value="<%= r.id %>"><%= r.name %></option><% }) %></select></div>
+        <div><label class="form-label">Manager</label><select name="manager_id" class="form-select"><option value="">None</option><% managers.forEach((m) => { %><option value="<%= m.id %>"><%= m.full_name %></option><% }) %></select></div>
+        <div><label class="form-label">Department</label><input name="department" class="form-input" /></div>
+        <div><label class="form-label">Designation</label><input name="designation" class="form-input" /></div>
+      </div>
+      <div class="flex justify-end gap-2"><button type="button" onclick="closeModal('modal-new-employee')" class="btn-secondary">Cancel</button><button class="btn-primary">Create Employee</button></div>
+    </form>
+  </div>
+</div>
+
+<!-- Create Team Modal -->
+<div id="modal-new-team" class="hidden fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
+  <div class="card w-full max-w-md">
+    <div class="card-header"><h3 class="font-semibold text-sm">Create Team</h3><button onclick="closeModal('modal-new-team')" class="text-slate-400">✕</button></div>
+    <form method="POST" action="/teams" class="card-body space-y-3">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+      <div><label class="form-label">Team Name *</label><input name="name" required class="form-input" /></div>
+      <div><label class="form-label">Manager</label><select name="manager_id" class="form-select"><option value="">Select manager...</option><% managers.forEach((m) => { %><option value="<%= m.id %>"><%= m.full_name %></option><% }) %></select></div>
+      <div><label class="form-label">Description</label><textarea name="description" rows="2" class="form-input"></textarea></div>
+      <div>
+        <label class="form-label">Team Members</label>
+        <div class="max-h-36 overflow-y-auto border border-slate-200 dark:border-slate-700 rounded-lg p-2 space-y-1">
+          <% employees.forEach((e) => { %>
+            <label class="flex items-center gap-2 text-xs"><input type="checkbox" name="member_ids" value="<%= e.id %>" /> <%= e.full_name %></label>
+          <% }) %>
+        </div>
+      </div>
+      <div class="flex justify-end gap-2"><button type="button" onclick="closeModal('modal-new-team')" class="btn-secondary">Cancel</button><button class="btn-primary">Save Team</button></div>
+    </form>
+  </div>
+</div>

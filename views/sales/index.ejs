@@ -1,0 +1,64 @@
+<div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-5">
+  <div class="stat-card"><div><div class="text-xs text-slate-500">Total Deals</div><div class="text-2xl font-bold mt-1"><%= total %></div></div><div class="p-2 rounded-lg bg-indigo-50 text-indigo-600"><i data-lucide="shopping-bag" class="w-4 h-4"></i></div></div>
+  <div class="stat-card"><div><div class="text-xs text-slate-500">Paid / Partial Revenue</div><div class="text-2xl font-bold mt-1 text-emerald-600"><%= formatCurrency(totals.paidRevenue) %></div></div><div class="p-2 rounded-lg bg-emerald-50 text-emerald-600"><i data-lucide="check-circle" class="w-4 h-4"></i></div></div>
+  <div class="stat-card"><div><div class="text-xs text-slate-500">Pending Receivables</div><div class="text-2xl font-bold mt-1 text-amber-600"><%= formatCurrency(totals.pendingRevenue) %></div></div><div class="p-2 rounded-lg bg-amber-50 text-amber-600"><i data-lucide="clock" class="w-4 h-4"></i></div></div>
+</div>
+
+<div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+  <% if (hasPermission('sales.manage')) { %>
+    <button onclick="openModal('modal-new-sale')" class="btn-primary btn-sm"><i data-lucide="plus" class="w-4 h-4"></i> Record Sale</button>
+  <% } %>
+  <% if (hasPermission('sales.export')) { %>
+    <div class="flex gap-2">
+      <a href="/sales/export?format=csv" class="btn-secondary btn-sm">Export CSV</a>
+      <a href="/sales/export?format=xlsx" class="btn-secondary btn-sm">Export Excel</a>
+    </div>
+  <% } %>
+</div>
+
+<div class="card">
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead><tr><th>Sale ID</th><th>Customer</th><th>Product</th><th>Employee</th><th>Deal Value</th><th>Discount</th><th>Final Amount</th><th>Status</th><th>Ref</th><th>Date</th></tr></thead>
+      <tbody>
+        <% if (!sales.length) { %><tr><td colspan="10" class="text-center text-slate-400 py-10">No sales recorded yet.</td></tr><% } %>
+        <% sales.forEach((s) => { %>
+          <tr>
+            <td class="font-mono text-xs"><%= s.sale_code %></td>
+            <td class="text-xs font-medium"><% if (s.customer) { %><a href="/customers/<%= s.customer.id %>" class="text-brand-600 hover:underline"><%= s.customer.full_name %></a><% } else { %>-<% } %></td>
+            <td class="text-xs"><%= s.product_name || '-' %></td>
+            <td class="text-xs"><%= s.assignee ? s.assignee.full_name : '-' %></td>
+            <td class="text-xs"><%= formatCurrency(s.deal_value) %></td>
+            <td class="text-xs text-slate-400"><%= formatCurrency(s.discount) %></td>
+            <td class="font-semibold"><%= formatCurrency(s.final_amount) %></td>
+            <td><span class="badge <%= s.payment_status === 'paid' ? 'badge-emerald' : s.payment_status === 'partial' ? 'badge-sky' : s.payment_status === 'failed' || s.payment_status === 'refunded' ? 'badge-rose' : 'badge-amber' %> capitalize"><%= s.payment_status %></span></td>
+            <td class="font-mono text-xs"><%= s.transaction_ref || '-' %></td>
+            <td class="text-xs whitespace-nowrap"><%= formatDate(s.created_at) %></td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Record Sale Modal -->
+<div id="modal-new-sale" class="hidden fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
+  <div class="card w-full max-w-lg">
+    <div class="card-header"><h3 class="font-semibold text-sm">Record New Sale</h3><button onclick="closeModal('modal-new-sale')" class="text-slate-400">✕</button></div>
+    <form method="POST" action="/sales" class="card-body space-y-3">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+      <div><label class="form-label">Customer *</label><select name="customer_id" required class="form-select"><option value="">Select customer...</option><% customers.forEach((c) => { %><option value="<%= c.id %>"><%= c.full_name %> (<%= c.phone %>)</option><% }) %></select></div>
+      <div class="grid grid-cols-2 gap-3">
+        <div><label class="form-label">Product / Service</label><select name="product_id" class="form-select"><option value="">Custom</option><% products.forEach((p) => { %><option value="<%= p.id %>"><%= p.name %> (<%= p.price %>)</option><% }) %></select></div>
+        <div><label class="form-label">Assigned Employee</label><select name="assigned_to" class="form-select"><% employees.forEach((e) => { %><option value="<%= e.id %>" <%= e.id === currentUser.id ? 'selected' : '' %>><%= e.full_name %></option><% }) %></select></div>
+        <div><label class="form-label">Deal Value *</label><input name="deal_value" type="number" step="0.01" min="0.01" required class="form-input" /></div>
+        <div><label class="form-label">Discount</label><input name="discount" type="number" step="0.01" min="0" value="0" class="form-input" /></div>
+        <div><label class="form-label">Payment Status</label><select name="payment_status" class="form-select"><option value="pending">Pending</option><option value="partial">Partial</option><option value="paid">Paid</option><option value="failed">Failed</option><option value="refunded">Refunded</option></select></div>
+        <div><label class="form-label">Payment Date</label><input name="payment_date" type="date" class="form-input" /></div>
+      </div>
+      <div><label class="form-label">Transaction Reference (manual/gateway ref)</label><input name="transaction_ref" class="form-input" /></div>
+      <div><label class="form-label">Notes</label><textarea name="notes" rows="2" class="form-input"></textarea></div>
+      <div class="flex justify-end gap-2"><button type="button" onclick="closeModal('modal-new-sale')" class="btn-secondary">Cancel</button><button class="btn-primary">Save Sale</button></div>
+    </form>
+  </div>
+</div>

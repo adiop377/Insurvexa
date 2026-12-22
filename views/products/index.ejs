@@ -1,0 +1,55 @@
+<div class="flex justify-between items-center mb-4">
+  <div class="text-xs text-slate-500">Manage products, insurance plans, services, or packages offered by your organization.</div>
+  <% if (hasPermission('products.manage')) { %>
+    <button onclick="openModal('modal-new-product')" class="btn-primary btn-sm"><i data-lucide="plus" class="w-4 h-4"></i> Add Product</button>
+  <% } %>
+</div>
+
+<div class="card">
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead><tr><th>Code</th><th>Name</th><th>Category</th><th>Price</th><th>Tax %</th><th>Default Comm %</th><th>Status</th><th>Actions</th></tr></thead>
+      <tbody>
+        <% if (!products.length) { %><tr><td colspan="8" class="text-center text-slate-400 py-10">No products added yet.</td></tr><% } %>
+        <% products.forEach((p) => { %>
+          <tr>
+            <td class="font-mono text-xs"><%= p.code %></td>
+            <td class="font-semibold"><%= p.name %><% if (p.description) { %><div class="text-[11px] font-normal text-slate-400"><%= p.description %></div><% } %></td>
+            <td class="text-xs"><%= p.category || '-' %></td>
+            <td class="font-medium"><%= formatCurrency(p.price) %></td>
+            <td class="text-xs"><%= p.tax_rate %>%</td>
+            <td class="text-xs font-semibold text-indigo-600"><%= p.default_commission_rate || 0 %>%</td>
+            <td><span class="badge <%= p.is_active ? 'badge-emerald' : 'badge-slate' %>"><%= p.is_active ? 'Active' : 'Inactive' %></span></td>
+            <td>
+              <% if (hasPermission('products.manage')) { %>
+                <form method="POST" action="/products/<%= p.id %>/delete" onsubmit="return confirm('Delete product?')">
+                  <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+                  <button class="btn-danger btn-sm">Delete</button>
+                </form>
+              <% } %>
+            </td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div id="modal-new-product" class="hidden fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
+  <div class="card w-full max-w-md">
+    <div class="card-header"><h3 class="font-semibold text-sm">Add Product / Service</h3><button onclick="closeModal('modal-new-product')" class="text-slate-400">✕</button></div>
+    <form method="POST" action="/products" class="card-body space-y-3">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+      <div><label class="form-label">Name *</label><input name="name" required class="form-input" /></div>
+      <div class="grid grid-cols-2 gap-3">
+        <div><label class="form-label">Category</label><input name="category" class="form-input" /></div>
+        <div><label class="form-label">Code</label><input name="code" placeholder="Auto" class="form-input" /></div>
+        <div><label class="form-label">Price</label><input name="price" type="number" step="0.01" min="0" value="0" class="form-input" /></div>
+        <div><label class="form-label">Tax Rate (%)</label><input name="tax_rate" type="number" step="0.01" min="0" value="0" class="form-input" /></div>
+        <div><label class="form-label">Default Commission (%)</label><input name="default_commission_rate" type="number" step="0.01" min="0" value="0" class="form-input" /></div>
+      </div>
+      <div><label class="form-label">Description</label><textarea name="description" rows="2" class="form-input"></textarea></div>
+      <div class="flex justify-end gap-2"><button type="button" onclick="closeModal('modal-new-product')" class="btn-secondary">Cancel</button><button class="btn-primary">Save Product</button></div>
+    </form>
+  </div>
+</div>

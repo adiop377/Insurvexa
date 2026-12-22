@@ -1,0 +1,80 @@
+<!-- Policy Status KPIs -->
+<div class="grid grid-cols-2 md:grid-cols-5 gap-3.5 mb-5">
+  <div class="stat-card"><div><div class="text-xs text-slate-500">Active</div><div class="text-2xl font-bold mt-1 text-emerald-600"><%= counts.active %></div></div><div class="p-2 rounded-lg bg-emerald-50 text-emerald-600"><i data-lucide="shield-check" class="w-4 h-4"></i></div></div>
+  <div class="stat-card"><div><div class="text-xs text-slate-500">Pending</div><div class="text-2xl font-bold mt-1 text-amber-600"><%= counts.pending %></div></div><div class="p-2 rounded-lg bg-amber-50 text-amber-600"><i data-lucide="clock" class="w-4 h-4"></i></div></div>
+  <div class="stat-card"><div><div class="text-xs text-slate-500">Expired</div><div class="text-2xl font-bold mt-1 text-rose-600"><%= counts.expired %></div></div><div class="p-2 rounded-lg bg-rose-50 text-rose-600"><i data-lucide="x-circle" class="w-4 h-4"></i></div></div>
+  <div class="stat-card"><div><div class="text-xs text-slate-500">Lapsed</div><div class="text-2xl font-bold mt-1 text-slate-600"><%= counts.lapsed %></div></div><div class="p-2 rounded-lg bg-slate-100 text-slate-600"><i data-lucide="alert-circle" class="w-4 h-4"></i></div></div>
+  <div class="stat-card"><div><div class="text-xs text-slate-500">Cancelled</div><div class="text-2xl font-bold mt-1 text-rose-500"><%= counts.cancelled %></div></div><div class="p-2 rounded-lg bg-rose-50 text-rose-500"><i data-lucide="ban" class="w-4 h-4"></i></div></div>
+</div>
+
+<div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+  <% if (hasPermission('policies.manage')) { %>
+    <button onclick="openModal('modal-new-policy')" class="btn-primary btn-sm"><i data-lucide="plus" class="w-4 h-4"></i> Add Policy</button>
+  <% } %>
+  <div class="flex gap-2">
+    <a href="/policies/export?format=csv" class="btn-secondary btn-sm">CSV</a>
+    <a href="/policies/export?format=xlsx" class="btn-secondary btn-sm">Excel</a>
+  </div>
+</div>
+
+<form method="GET" action="/policies" class="card p-3.5 sm:p-4 mb-4 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3 items-end">
+  <div><label class="form-label">Search</label><input name="search" value="<%= filters.search || '' %>" placeholder="Policy #, product..." class="form-input py-1.5 text-xs" /></div>
+  <div><label class="form-label">Company</label><input name="company" value="<%= filters.company || '' %>" placeholder="LIC, HDFC..." class="form-input py-1.5 text-xs" /></div>
+  <div><label class="form-label">Status</label><select name="status" class="form-select py-1.5 text-xs"><option value="">All</option><% ['active','pending','expired','lapsed','cancelled'].forEach((s) => { %><option value="<%= s %>" <%= filters.status === s ? 'selected' : '' %>><%= s %></option><% }) %></select></div>
+  <div><label class="form-label">Advisor</label><select name="assigned_to" class="form-select py-1.5 text-xs"><option value="">All</option><% employees.forEach((e) => { %><option value="<%= e.id %>" <%= filters.assigned_to === e.id ? 'selected' : '' %>><%= e.full_name %></option><% }) %></select></div>
+  <div><label class="form-label">Renewal From</label><input type="date" name="renewal_from" value="<%= filters.renewal_from || '' %>" class="form-input py-1.5 text-xs" /></div>
+  <div class="flex gap-2"><button class="btn-primary btn-sm flex-1">Filter</button><a href="/policies" class="btn-secondary btn-sm">Reset</a></div>
+</form>
+
+<div class="card">
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead><tr><th>Policy #</th><th>Customer</th><th>Company / Product</th><th>Premium</th><th>Renewal</th><th>Advisor</th><th>Status</th><th>Action</th></tr></thead>
+      <tbody>
+        <% if (!policies.length) { %><tr><td colspan="8" class="text-center text-slate-400 py-10">No insurance policies yet. Click "Add Policy" to record one.</td></tr><% } %>
+        <% policies.forEach((p) => { %>
+          <tr>
+            <td><a href="/policies/<%= p.id %>" class="font-mono text-xs font-semibold text-brand-600 hover:underline"><%= p.policy_number %></a><div class="text-[10px] text-slate-400 capitalize"><%= p.policy_type %></div></td>
+            <td class="text-xs"><% if (p.customer) { %><a href="/customers/<%= p.customer.id %>" class="hover:underline font-medium"><%= p.customer.full_name %></a><% } else { %>-<% } %></td>
+            <td class="text-xs"><div class="font-medium"><%= p.insurance_company %></div><div class="text-slate-400"><%= p.product_name %></div></td>
+            <td class="text-xs font-semibold"><%= formatCurrency(p.premium_amount) %><div class="text-[10px] font-normal text-slate-400 capitalize"><%= p.payment_frequency.replace('_',' ') %></div></td>
+            <td class="text-xs whitespace-nowrap"><%= p.renewal_date ? formatDate(p.renewal_date) : '-' %></td>
+            <td class="text-xs"><%= p.advisor ? p.advisor.full_name : '-' %></td>
+            <td><span class="badge <%= p.status === 'active' ? 'badge-emerald' : p.status === 'pending' ? 'badge-amber' : 'badge-rose' %> capitalize"><%= p.status %></span></td>
+            <td><a href="/policies/<%= p.id %>" class="btn-secondary btn-sm">View</a></td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Add Policy Modal -->
+<div id="modal-new-policy" class="hidden fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
+  <div class="card w-full max-w-2xl max-h-[90vh] overflow-y-auto">
+    <div class="card-header"><h3 class="font-semibold text-sm">Add Insurance Policy</h3><button onclick="closeModal('modal-new-policy')" class="text-slate-400">✕</button></div>
+    <form method="POST" action="/policies" class="card-body space-y-3">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div><label class="form-label">Policy Number *</label><input name="policy_number" required class="form-input" /></div>
+        <div><label class="form-label">Customer *</label><select name="customer_id" required class="form-select"><option value="">Select customer...</option><% customers.forEach((c) => { %><option value="<%= c.id %>"><%= c.full_name %> (<%= c.phone %>)</option><% }) %></select></div>
+        <div><label class="form-label">Insurance Company *</label><input name="insurance_company" required placeholder="e.g. LIC, HDFC Life, Star Health" class="form-input" /></div>
+        <div><label class="form-label">Policy Type *</label><select name="policy_type" class="form-select"><option value="Health">Health</option><option value="Life / Term">Life / Term</option><option value="Motor">Motor</option><option value="Home">Home</option><option value="Travel">Travel</option><option value="Commercial">Commercial</option><option value="ULIP / Investment">ULIP / Investment</option></select></div>
+        <div><label class="form-label">Linked Product (optional)</label><select name="product_id" class="form-select"><option value="">Custom</option><% products.forEach((pr) => { %><option value="<%= pr.id %>"><%= pr.name %> (<%= pr.default_commission_rate %>% comm)</option><% }) %></select></div>
+        <div><label class="form-label">Product Name</label><input name="product_name" placeholder="Auto-filled if linked" class="form-input" /></div>
+        <div><label class="form-label">Premium Amount *</label><input name="premium_amount" type="number" step="0.01" required class="form-input" /></div>
+        <div><label class="form-label">Sum Assured</label><input name="sum_assured" type="number" step="0.01" value="0" class="form-input" /></div>
+        <div><label class="form-label">Payment Frequency</label><select name="payment_frequency" class="form-select"><option value="yearly">Yearly</option><option value="half_yearly">Half Yearly</option><option value="quarterly">Quarterly</option><option value="monthly">Monthly</option><option value="single">Single</option></select></div>
+        <div><label class="form-label">Start Date *</label><input name="start_date" type="date" required value="<%= new Date().toISOString().slice(0,10) %>" class="form-input" /></div>
+        <div><label class="form-label">Renewal Date (auto if blank)</label><input name="renewal_date" type="date" class="form-input" /></div>
+        <div><label class="form-label">Maturity Date (optional)</label><input name="maturity_date" type="date" class="form-input" /></div>
+        <div><label class="form-label">Advisor / Employee</label><select name="assigned_to" class="form-select"><% employees.forEach((e) => { %><option value="<%= e.id %>" <%= e.id === currentUser.id ? 'selected' : '' %>><%= e.full_name %></option><% }) %></select></div>
+        <div><label class="form-label">Commission Rate % (optional)</label><input name="commission_rate" type="number" step="0.01" placeholder="Uses product default" class="form-input" /></div>
+        <div><label class="form-label">Status</label><select name="status" class="form-select"><option value="active">Active</option><option value="pending">Pending</option></select></div>
+        <div><label class="form-label">Nominee Name</label><input name="nominee_name" class="form-input" /></div>
+      </div>
+      <div><label class="form-label">Notes</label><textarea name="notes" rows="2" class="form-input"></textarea></div>
+      <div class="flex justify-end gap-2"><button type="button" onclick="closeModal('modal-new-policy')" class="btn-secondary">Cancel</button><button class="btn-primary">Create Policy</button></div>
+    </form>
+  </div>
+</div>

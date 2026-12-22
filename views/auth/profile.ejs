@@ -1,0 +1,84 @@
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+  <!-- Profile Card -->
+  <div class="lg:col-span-2 card">
+    <div class="card-header"><h2 class="font-semibold text-sm">Profile Information</h2></div>
+    <form method="POST" action="/profile?_csrf=<%= csrfToken %>" enctype="multipart/form-data" class="card-body space-y-4">
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div>
+          <label class="form-label">Full Name</label>
+          <input name="full_name" value="<%= currentUser.full_name %>" required class="form-input" />
+        </div>
+        <div>
+          <label class="form-label">Email (read-only)</label>
+          <input value="<%= currentUser.email %>" disabled class="form-input opacity-70" />
+        </div>
+        <div>
+          <label class="form-label">Phone</label>
+          <input name="phone" value="<%= currentUser.phone || '' %>" class="form-input" />
+        </div>
+        <div>
+          <label class="form-label">Theme Preference</label>
+          <select name="theme" class="form-select">
+            <option value="light" <%= (currentUser.preferences && currentUser.preferences.theme === 'dark') ? '' : 'selected' %>>Light Mode</option>
+            <option value="dark" <%= (currentUser.preferences && currentUser.preferences.theme === 'dark') ? 'selected' : '' %>>Dark Mode</option>
+          </select>
+        </div>
+      </div>
+      <div>
+        <label class="form-label">Address</label>
+        <textarea name="address" rows="2" class="form-input"><%= currentUser.address || '' %></textarea>
+      </div>
+      <div>
+        <label class="form-label">Profile Picture (PNG/JPG/WebP, max 2MB)</label>
+        <input type="file" name="avatar" accept=".png,.jpg,.jpeg,.webp" class="form-input text-xs" />
+      </div>
+      <div class="flex justify-end">
+        <button type="submit" class="btn-primary">Save Profile</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Password Card -->
+  <div class="card">
+    <div class="card-header"><h2 class="font-semibold text-sm">Change Password</h2></div>
+    <form method="POST" action="/profile/password" class="card-body space-y-4">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+      <div>
+        <label class="form-label">Current Password</label>
+        <input type="password" name="currentPassword" required class="form-input" />
+      </div>
+      <div>
+        <label class="form-label">New Password</label>
+        <input type="password" name="newPassword" required minlength="8" class="form-input" />
+      </div>
+      <div>
+        <label class="form-label">Confirm New Password</label>
+        <input type="password" name="confirmPassword" required minlength="8" class="form-input" />
+      </div>
+      <button type="submit" class="btn-primary w-full">Update Password</button>
+    </form>
+  </div>
+</div>
+
+<!-- Login History -->
+<div class="card mt-6">
+  <div class="card-header"><h2 class="font-semibold text-sm">Recent Login History</h2></div>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead><tr><th>Date/Time</th><th>Status</th><th>Reason</th><th>IP Address</th></tr></thead>
+      <tbody>
+        <% if (!history.length) { %>
+          <tr><td colspan="4" class="text-center text-slate-400 py-6">No login history recorded.</td></tr>
+        <% } %>
+        <% history.forEach((h) => { %>
+          <tr>
+            <td><%= new Date(h.created_at).toLocaleString('en-IN') %></td>
+            <td><span class="badge <%= h.status === 'success' ? 'badge-emerald' : h.status === 'locked' ? 'badge-amber' : 'badge-rose' %>"><%= h.status %></span></td>
+            <td><%= h.reason || '-' %></td>
+            <td class="font-mono text-xs"><%= h.ip_address || '-' %></td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  </div>
+</div>

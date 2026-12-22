@@ -1,0 +1,98 @@
+<!-- KPI Row -->
+<div class="grid grid-cols-2 lg:grid-cols-5 gap-3.5 mb-5">
+  <div class="stat-card"><div><div class="text-xs text-slate-500">Total Calls</div><div class="text-2xl font-bold mt-1"><%= stats.totalCalls %></div></div><div class="p-2 rounded-lg bg-indigo-50 text-indigo-600"><i data-lucide="phone" class="w-4 h-4"></i></div></div>
+  <div class="stat-card"><div><div class="text-xs text-slate-500">Connected</div><div class="text-2xl font-bold mt-1 text-emerald-600"><%= stats.connectedCalls %></div></div><div class="p-2 rounded-lg bg-emerald-50 text-emerald-600"><i data-lucide="phone-incoming" class="w-4 h-4"></i></div></div>
+  <div class="stat-card"><div><div class="text-xs text-slate-500">Missed</div><div class="text-2xl font-bold mt-1 text-rose-600"><%= stats.missedCalls %></div></div><div class="p-2 rounded-lg bg-rose-50 text-rose-600"><i data-lucide="phone-missed" class="w-4 h-4"></i></div></div>
+  <div class="stat-card"><div><div class="text-xs text-slate-500">Today's Calls</div><div class="text-2xl font-bold mt-1 text-sky-600"><%= stats.todayCalls %></div></div><div class="p-2 rounded-lg bg-sky-50 text-sky-600"><i data-lucide="phone-call" class="w-4 h-4"></i></div></div>
+  <div class="stat-card"><div><div class="text-xs text-slate-500">Total Duration</div><div class="text-xl font-bold mt-1"><%= stats.totalDuration %></div></div><div class="p-2 rounded-lg bg-amber-50 text-amber-600"><i data-lucide="clock" class="w-4 h-4"></i></div></div>
+</div>
+
+<!-- Honesty Note -->
+<div class="mb-4 px-4 py-2.5 rounded-lg bg-sky-50 dark:bg-sky-950/30 border border-sky-200 dark:border-sky-900 text-xs text-sky-800 dark:text-sky-200">
+  <strong>Note:</strong> Use <em>Call Now</em> (<code>tel:</code>) links to dial from supported devices, and log calls manually below. Automatic SIM call history/recording requires connecting an Android companion app or cloud telephony webhook (<code>POST /api/v1/webhooks/telephony</code>).
+</div>
+
+<div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+  <button onclick="openModal('modal-log-call')" class="btn-primary btn-sm"><i data-lucide="plus" class="w-4 h-4"></i> Log Call</button>
+</div>
+
+<form method="GET" action="/calls" class="card p-4 mb-4 flex flex-wrap gap-3 items-end">
+  <div><label class="form-label">Search</label><input name="search" value="<%= filters.search || '' %>" placeholder="Phone, notes, ID..." class="form-input py-1.5 text-xs" /></div>
+  <div><label class="form-label">Type</label><select name="call_type" class="form-select py-1.5 text-xs"><option value="">All</option><option value="incoming" <%= filters.call_type === 'incoming' ? 'selected' : '' %>>Incoming</option><option value="outgoing" <%= filters.call_type === 'outgoing' ? 'selected' : '' %>>Outgoing</option><option value="missed" <%= filters.call_type === 'missed' ? 'selected' : '' %>>Missed</option></select></div>
+  <div><label class="form-label">Status</label><select name="call_status" class="form-select py-1.5 text-xs"><option value="">All</option><option value="connected" <%= filters.call_status === 'connected' ? 'selected' : '' %>>Connected</option><option value="completed" <%= filters.call_status === 'completed' ? 'selected' : '' %>>Completed</option><option value="not_answered" <%= filters.call_status === 'not_answered' ? 'selected' : '' %>>Not Answered</option><option value="busy" <%= filters.call_status === 'busy' ? 'selected' : '' %>>Busy</option><option value="failed" <%= filters.call_status === 'failed' ? 'selected' : '' %>>Failed</option></select></div>
+  <div><label class="form-label">From</label><input type="date" name="start_date" value="<%= filters.start_date || '' %>" class="form-input py-1.5 text-xs" /></div>
+  <div><label class="form-label">To</label><input type="date" name="end_date" value="<%= filters.end_date || '' %>" class="form-input py-1.5 text-xs" /></div>
+  <button class="btn-primary btn-sm">Filter</button>
+  <a href="/calls" class="btn-secondary btn-sm">Reset</a>
+</form>
+
+<div class="grid grid-cols-1 xl:grid-cols-3 gap-6">
+  <div class="xl:col-span-2 card">
+    <div class="card-header"><h2 class="text-sm font-semibold">Call History</h2></div>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead><tr><th>Call ID</th><th>Contact</th><th>Employee</th><th>Type / Status</th><th>Duration</th><th>Date/Time</th></tr></thead>
+        <tbody>
+          <% if (!calls.length) { %><tr><td colspan="6" class="text-center text-slate-400 py-8">No calls logged yet.</td></tr><% } %>
+          <% calls.forEach((c) => { %>
+            <tr>
+              <td class="font-mono text-xs"><%= c.call_code %><div class="text-[10px] text-slate-400 uppercase"><%= c.source %></div></td>
+              <td class="text-xs">
+                <a href="<%= buildTelLink(c.phone_number) %>" class="font-medium text-sky-600 hover:underline"><%= c.phone_number %></a>
+                <div class="text-slate-400"><%= c.lead ? c.lead.full_name : (c.customer ? c.customer.full_name : '-') %></div>
+              </td>
+              <td class="text-xs"><%= c.user ? c.user.full_name : '-' %></td>
+              <td class="text-xs">
+                <span class="badge <%= c.call_type === 'missed' ? 'badge-rose' : 'badge-sky' %> capitalize"><%= c.call_type %></span>
+                <span class="badge <%= ['connected','completed'].includes(c.call_status) ? 'badge-emerald' : 'badge-amber' %> capitalize ml-1"><%= c.call_status.replace('_',' ') %></span>
+              </td>
+              <td class="text-xs"><%= formatDuration(c.duration_seconds) %></td>
+              <td class="text-xs whitespace-nowrap"><%= formatDateTime(c.called_at) %></td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header"><h2 class="text-sm font-semibold">Employee Call Stats</h2></div>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead><tr><th>Employee</th><th>Total</th><th>Conn.</th><th>Duration</th></tr></thead>
+        <tbody>
+          <% if (!empStats.length) { %><tr><td colspan="4" class="text-center text-slate-400 py-6">No data.</td></tr><% } %>
+          <% empStats.forEach((s) => { %>
+            <tr>
+              <td class="text-xs font-medium"><%= s.user ? s.user.full_name : '-' %></td>
+              <td class="text-xs"><%= s.total %></td>
+              <td class="text-xs text-emerald-600 font-semibold"><%= s.connected %></td>
+              <td class="text-xs"><%= formatDuration(s.duration) %></td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- Log Call Modal -->
+<div id="modal-log-call" class="hidden fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
+  <div class="card w-full max-w-lg">
+    <div class="card-header"><h3 class="font-semibold text-sm">Log Manual Call</h3><button onclick="closeModal('modal-log-call')" class="text-slate-400">✕</button></div>
+    <form method="POST" action="/calls" class="card-body space-y-3">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+      <div><label class="form-label">Phone Number *</label><input name="phone_number" required class="form-input" /></div>
+      <div class="grid grid-cols-2 gap-3">
+        <div><label class="form-label">Link Lead (optional)</label><select name="lead_id" class="form-select"><option value="">None</option><% leads.forEach((l) => { %><option value="<%= l.id %>"><%= l.full_name %> (<%= l.phone %>)</option><% }) %></select></div>
+        <div><label class="form-label">Link Customer (optional)</label><select name="customer_id" class="form-select"><option value="">None</option><% customers.forEach((c) => { %><option value="<%= c.id %>"><%= c.full_name %></option><% }) %></select></div>
+        <div><label class="form-label">Call Type *</label><select name="call_type" required class="form-select"><option value="outgoing">Outgoing</option><option value="incoming">Incoming</option><option value="missed">Missed</option></select></div>
+        <div><label class="form-label">Call Status *</label><select name="call_status" required class="form-select"><option value="connected">Connected</option><option value="completed">Completed</option><option value="not_answered">Not Answered</option><option value="busy">Busy</option><option value="failed">Failed</option></select></div>
+        <div><label class="form-label">Duration (seconds)</label><input name="duration_seconds" type="number" min="0" value="0" class="form-input" /></div>
+        <div><label class="form-label">Next Follow-up (optional)</label><input name="next_follow_up_at" type="datetime-local" class="form-input" /></div>
+      </div>
+      <div><label class="form-label">Call Notes</label><textarea name="notes" rows="2" class="form-input"></textarea></div>
+      <div class="flex justify-end gap-2"><button type="button" onclick="closeModal('modal-log-call')" class="btn-secondary">Cancel</button><button class="btn-primary">Save Call</button></div>
+    </form>
+  </div>
+</div>
