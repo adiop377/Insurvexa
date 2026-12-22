@@ -40,7 +40,7 @@
       <%- include('../partials/topbar') %>
 
       <main id="main-content" class="flex-1 p-3.5 sm:p-5 lg:p-6 max-w-[1680px] w-full mx-auto min-w-0">
-        <% if (isSuperAdmin && currentOrg) { %>
+        <% if (isSuperAdmin && currentOrg && currentUser && currentUser.organization_id !== currentOrg.id) { %>
           <div class="mb-4 px-3.5 py-2.5 rounded-lg bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 flex flex-wrap items-center justify-between gap-3 text-sm text-amber-800 dark:text-amber-200">
             <span class="flex items-center gap-2"><i data-lucide="shield-alert" class="w-4 h-4 shrink-0"></i> Viewing workspace: <strong><%= currentOrg.name %></strong></span>
             <form method="POST" action="/super-admin/organizations/exit/switch">

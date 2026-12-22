@@ -119,7 +119,7 @@ async function completeSetup(req, res) {
     ipAddress: req.ip,
   });
 
-  return res.redirect('/dashboard');
+  return res.redirect(303, '/dashboard');
 }
 
 async function showLogin(req, res) {
@@ -239,7 +239,7 @@ async function login(req, res) {
   });
 
   const redirectTo = (isSuperAdmin && !user.organization_id) ? '/super-admin' : '/dashboard';
-  return res.redirect(redirectTo);
+  return res.redirect(303, redirectTo);
 }
 
 async function logout(req, res) {
@@ -256,7 +256,7 @@ async function logout(req, res) {
   }
   req.session.destroy(() => {
     res.clearCookie('aradhya.sid');
-    return res.redirect('/auth/login');
+    return res.redirect(303, '/auth/login');
   });
 }
 
