@@ -41,6 +41,10 @@ router.get('/', (req, res) => {
   return res.redirect(req.isSuperAdmin && !req.tenantId ? '/super-admin' : '/dashboard');
 });
 
+// One-time First-Time Owner Setup (auto-locks permanently once any user exists)
+router.get('/setup', asyncHandler(authController.showSetup));
+router.post('/setup', authLimiter, asyncHandler(authController.completeSetup));
+
 // Authentication
 router.get('/auth/login', redirectIfAuthenticated, asyncHandler(authController.showLogin));
 router.post('/auth/login', authLimiter, validate(loginSchema), asyncHandler(authController.login));

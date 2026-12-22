@@ -1,6 +1,8 @@
 const bcrypt = require('bcryptjs');
 const { Op } = require('sequelize');
-const { User, Role, Organization, LoginHistory, PasswordResetToken } = require('../models');
+const { sequelize, User, Role, Organization, LoginHistory, PasswordResetToken } = require('../models');
+const { provisionDefaultOrgData } = require('../services/organizationService');
+const { slugify } = require('../utils/helpers');
 const env = require('../config/env');
 const { generateToken, hashToken } = require('../utils/crypto');
 const { logActivity } = require('../services/auditService');
@@ -8,7 +10,125 @@ const { sendEmail } = require('../services/emailService');
 const ApiResponse = require('../utils/ApiResponse');
 const AppError = require('../utils/AppError');
 
+async function showSetup(req, res) {
+  const userCount = await User.count({ paranoid: false });
+  if (userCount > 0) {
+    return res.redirect('/auth/login');
+  }
+  return res.render('auth/setup', {
+    title: 'First-Time Owner Setup',
+    layout: 'layouts/auth',
+    error: null,
+    values: { org_name: 'INSURVEXA' },
+  });
+}
+
+async function completeSetup(req, res) {
+  const existingUsers = await User.count({ paranoid: false });
+  if (existingUsers > 0) {
+    return res.status(403).redirect('/auth/login');
+  }
+
+  const orgName = String(req.body.org_name || 'INSURVEXA').trim();
+  const fullName = String(req.body.full_name || '').trim();
+  const email = String(req.body.email || '').trim().toLowerCase();
+  const password = String(req.body.password || '');
+  const confirmPassword = String(req.body.confirm_password || '');
+  const values = { org_name: orgName, full_name: fullName, email };
+
+  if (!orgName || fullName.length < 2 || !email.includes('@')) {
+    return res.status(400).render('auth/setup', {
+      title: 'First-Time Owner Setup', layout: 'layouts/auth', values,
+      error: 'Please fill in company name, full name, and a valid email address.',
+    });
+  }
+  if (password.length < 8) {
+    return res.status(400).render('auth/setup', {
+      title: 'First-Time Owner Setup', layout: 'layouts/auth', values,
+      error: 'Password must be at least 8 characters long.',
+    });
+  }
+  if (password !== confirmPassword) {
+    return res.status(400).render('auth/setup', {
+      title: 'First-Time Owner Setup', layout: 'layouts/auth', values,
+      error: 'Passwords do not match.',
+    });
+  }
+
+  const orgAdminRole = await Role.findOne({ where: { slug: 'org_admin' } });
+  if (!orgAdminRole) {
+    throw AppError.badRequest('System roles are not initialized. Run database seeders first.');
+  }
+
+  const createdUser = await sequelize.transaction(async (t) => {
+    const slug = slugify(orgName) || 'insurvexa';
+    const org = await Organization.create(
+      {
+        name: orgName,
+        slug: `${slug}-${Date.now().toString(36).slice(-4)}`,
+        industry: 'insurance',
+        email,
+        timezone: env.defaultTimezone || 'Asia/Kolkata',
+        currency: env.defaultCurrency || 'INR',
+        currency_symbol: env.defaultCurrencySymbol || '₹',
+        status: 'active',
+        settings: { stale_lead_days: 3, reminder_minutes_before: 15 },
+      },
+      { transaction: t }
+    );
+
+    await provisionDefaultOrgData(org.id, t);
+
+    return User.create(
+      {
+        organization_id: org.id,
+        role_id: orgAdminRole.id,
+        employee_code: 'EMP-001',
+        advisor_code: 'ADV-001',
+        advisor_status: 'active',
+        full_name: fullName,
+        email,
+        password_hash: await bcrypt.hash(password, env.security.bcryptRounds),
+        department: 'Management',
+        designation: 'Owner / Administrator',
+        joining_date: new Date().toISOString().slice(0, 10),
+        status: 'active',
+        preferences: { theme: 'light' },
+      },
+      { transaction: t }
+    );
+  });
+
+  await new Promise((resolve, reject) => {
+    req.session.regenerate((err) => (err ? reject(err) : resolve()));
+  });
+
+  req.session.userId = createdUser.id;
+  req.session.organizationId = createdUser.organization_id;
+  req.session.userRole = 'org_admin';
+  req.session.csrfToken = generateToken(24);
+  req.session.flash = { type: 'success', message: 'Welcome! Your personal Owner account is ready.' };
+
+  await logActivity({
+    organizationId: createdUser.organization_id,
+    userId: createdUser.id,
+    entityType: 'auth',
+    entityId: createdUser.id,
+    action: 'owner_setup',
+    description: `${createdUser.full_name} completed first-time owner setup.`,
+    ipAddress: req.ip,
+  });
+
+  return res.redirect('/dashboard');
+}
+
 async function showLogin(req, res) {
+  if (!env.isTest) {
+    const userCount = await User.count({ paranoid: false });
+    if (userCount === 0) {
+      return res.redirect('/setup');
+    }
+  }
   return res.render('auth/login', {
     title: 'Sign In',
     layout: 'layouts/auth',
@@ -271,6 +391,8 @@ async function toggleTheme(req, res) {
 }
 
 module.exports = {
+  showSetup,
+  completeSetup,
   showLogin,
   login,
   logout,
