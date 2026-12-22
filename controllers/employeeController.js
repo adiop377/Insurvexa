@@ -29,7 +29,14 @@ async function index(req, res) {
       ],
       order: [['created_at', 'DESC']],
     }),
-    Role.findAll({ where: { slug: { [Op.ne]: 'super_admin' } }, order: [['name', 'ASC']] }),
+    Role.findAll({
+      where: req.isSuperAdmin
+        ? {}
+        : req.userRole === 'manager'
+          ? { slug: 'employee' }
+          : { slug: { [Op.ne]: 'super_admin' } },
+      order: [['name', 'ASC']],
+    }),
     Team.findAll({
       where: { organization_id: req.tenantId },
       include: [
@@ -141,7 +148,14 @@ async function show(req, res) {
 
 async function store(req, res) {
   const role = await Role.findByPk(req.body.role_id);
-  if (!role || role.slug === 'super_admin') throw AppError.badRequest('Invalid role selected.');
+  if (!role) throw AppError.badRequest('Invalid role selected.');
+  // Super Admin can create any role except privilege escalation checks; Managers can ONLY create Employee (Lead Management) accounts
+  if (role.slug === 'super_admin' && !req.isSuperAdmin) {
+    throw AppError.forbidden('Only Super Admin can create Super Admin accounts.');
+  }
+  if (req.userRole === 'manager' && role.slug !== 'employee') {
+    throw AppError.forbidden('Managers can only create Employee (Lead Management) accounts.');
+  }
 
   const count = await User.count({ where: { organization_id: req.tenantId }, paranoid: false });
   const employeeCode = `EMP-${String(count + 1).padStart(3, '0')}`;

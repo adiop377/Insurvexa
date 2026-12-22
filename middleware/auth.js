@@ -55,7 +55,7 @@ async function loadCurrentUser(req, res, next) {
     req.userRole = user.role ? user.role.slug : '';
     req.isSuperAdmin = isSuperAdmin;
     req.permissions = new Set(permissionKeys);
-    req.tenantId = isSuperAdmin ? (req.session.impersonateOrgId || null) : user.organization_id;
+    req.tenantId = isSuperAdmin ? (req.session.impersonateOrgId || user.organization_id || null) : user.organization_id;
 
     res.locals.currentUser = user;
     res.locals.currentOrg = user.organization || null;

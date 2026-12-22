@@ -1,7 +1,9 @@
 <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
   <div class="flex gap-2">
+    <% if (hasPermission('employees.manage') || userRole === 'manager') { %>
+      <button onclick="openModal('modal-new-employee')" class="btn-primary btn-sm"><i data-lucide="user-plus" class="w-4 h-4"></i> <%= userRole === 'manager' ? 'Add Lead Agent' : 'Add Employee' %></button>
+    <% } %>
     <% if (hasPermission('employees.manage')) { %>
-      <button onclick="openModal('modal-new-employee')" class="btn-primary btn-sm"><i data-lucide="user-plus" class="w-4 h-4"></i> Add Employee</button>
       <button onclick="openModal('modal-new-team')" class="btn-secondary btn-sm"><i data-lucide="users" class="w-4 h-4"></i> Create Team</button>
     <% } %>
   </div>

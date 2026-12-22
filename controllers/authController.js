@@ -238,7 +238,7 @@ async function login(req, res) {
     ipAddress: ip,
   });
 
-  const redirectTo = isSuperAdmin ? '/super-admin' : '/dashboard';
+  const redirectTo = (isSuperAdmin && !user.organization_id) ? '/super-admin' : '/dashboard';
   return res.redirect(redirectTo);
 }
 

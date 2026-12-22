@@ -3,7 +3,7 @@ const router = express.Router();
 
 const asyncHandler = require('../utils/asyncHandler');
 const { requireAuth, redirectIfAuthenticated } = require('../middleware/auth');
-const { requirePermission, requireSuperAdmin, requireTenant } = require('../middleware/rbac');
+const { requirePermission, requireSuperAdmin, requireTenant, requireRole } = require('../middleware/rbac');
 const { authLimiter } = require('../middleware/rateLimit');
 const { validate } = require('../middleware/validate');
 const { uploadImage, uploadImportFile, uploadPrivateDocument } = require('../config/multer');
@@ -97,7 +97,7 @@ router.post('/customers/:id/notes', requireAuth, requireTenant, requirePermissio
 router.get('/employees', requireAuth, requireTenant, requirePermission('employees.view'), asyncHandler(employeeController.index));
 router.get('/employees/export', requireAuth, requireTenant, requirePermission('employees.manage'), asyncHandler(employeeController.exportEmployees));
 router.get('/employees/:id', requireAuth, requireTenant, requirePermission('employees.view'), asyncHandler(employeeController.show));
-router.post('/employees', requireAuth, requireTenant, requirePermission('employees.manage'), validate(employeeCreateSchema), asyncHandler(employeeController.store));
+router.post('/employees', requireAuth, requireTenant, requireRole('super_admin', 'org_admin', 'manager'), validate(employeeCreateSchema), asyncHandler(employeeController.store));
 router.post('/employees/:id/update', requireAuth, requireTenant, requirePermission('employees.manage'), validate(employeeUpdateSchema), asyncHandler(employeeController.update));
 router.post('/employees/:id/toggle-status', requireAuth, requireTenant, requirePermission('employees.manage'), asyncHandler(employeeController.toggleStatus));
 router.post('/employees/:id/reset-password', requireAuth, requireTenant, requirePermission('employees.manage'), asyncHandler(employeeController.resetPassword));
