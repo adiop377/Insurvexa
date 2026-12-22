@@ -100,4 +100,13 @@ function createApp({ useMemorySession = false } = {}) {
   return { app, sessionMiddleware };
 }
 
-module.exports = { createApp };
+let defaultHandler = null;
+function vercelAppHandler(req, res) {
+  if (!defaultHandler) {
+    defaultHandler = createApp().app;
+  }
+  return defaultHandler(req, res);
+}
+vercelAppHandler.createApp = createApp;
+
+module.exports = vercelAppHandler;
